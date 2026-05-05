@@ -1,0 +1,4637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JRE Visualizer — Understand Java Execution at the Memory Level</title>
+  <meta name="description" content="Interactive Java Runtime Environment visualizer. Step through Java code and watch Stack, Heap, and Metaspace change in real-time.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>☕</text></svg>">
+  <style>
+/* ═══════════════════════════════════════
+   JRE Visualizer — Design Tokens
+   ═══════════════════════════════════════ */
+
+:root {
+  /* ── Background ── */
+  --bg-primary: #000000;
+  --bg-secondary: #0a0a0a;
+  --bg-tertiary: #111111;
+  --bg-card: rgba(255, 255, 255, 0.03);
+  --bg-card-hover: rgba(255, 255, 255, 0.06);
+
+  /* ── Text ── */
+  --text-primary: #ffffff;
+  --text-secondary: rgba(255, 255, 255, 0.7);
+  --text-tertiary: rgba(255, 255, 255, 0.4);
+  --text-muted: rgba(255, 255, 255, 0.25);
+
+  /* ── Stack (Blue/Cyan) ── */
+  --stack-primary: #00d4ff;
+  --stack-secondary: #0ea5e9;
+  --stack-bg: rgba(0, 212, 255, 0.08);
+  --stack-border: rgba(0, 212, 255, 0.25);
+  --stack-glow: rgba(0, 212, 255, 0.15);
+
+  /* ── Heap (Purple/Violet) ── */
+  --heap-primary: #a855f7;
+  --heap-secondary: #8b5cf6;
+  --heap-bg: rgba(168, 85, 247, 0.08);
+  --heap-border: rgba(168, 85, 247, 0.25);
+  --heap-glow: rgba(168, 85, 247, 0.15);
+
+  /* ── Metaspace (Green/Teal) ── */
+  --meta-primary: #10b981;
+  --meta-secondary: #059669;
+  --meta-bg: rgba(16, 185, 129, 0.08);
+  --meta-border: rgba(16, 185, 129, 0.25);
+  --meta-glow: rgba(16, 185, 129, 0.15);
+
+  /* ── Active/Current (Gold) ── */
+  --active-primary: #fbbf24;
+  --active-secondary: #f59e0b;
+  --active-bg: rgba(251, 191, 36, 0.1);
+  --active-border: rgba(251, 191, 36, 0.4);
+  --active-glow: rgba(251, 191, 36, 0.25);
+
+  /* ── String Pool (Orange) ── */
+  --string-primary: #f97316;
+  --string-secondary: #ea580c;
+  --string-bg: rgba(249, 115, 22, 0.08);
+  --string-border: rgba(249, 115, 22, 0.25);
+
+  /* ── Console (Green on Black) ── */
+  --console-bg: #0a0a0a;
+  --console-text: #22c55e;
+  --console-border: rgba(34, 197, 94, 0.2);
+
+  /* ── Error (Red) ── */
+  --error-primary: #ef4444;
+  --error-bg: rgba(239, 68, 68, 0.1);
+  --error-border: rgba(239, 68, 68, 0.3);
+
+  /* ── GC (Dimmed) ── */
+  --gc-text: rgba(255, 255, 255, 0.2);
+  --gc-border: rgba(255, 255, 255, 0.08);
+  --gc-bg: rgba(255, 255, 255, 0.01);
+
+  /* ── Borders ── */
+  --border-subtle: rgba(255, 255, 255, 0.06);
+  --border-light: rgba(255, 255, 255, 0.1);
+  --border-medium: rgba(255, 255, 255, 0.15);
+
+  /* ── Glassmorphism ── */
+  --glass-blur: blur(20px);
+  --glass-bg: rgba(255, 255, 255, 0.03);
+  --glass-border: rgba(255, 255, 255, 0.08);
+
+  /* ── Typography ── */
+  --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
+
+  --text-xs: 0.7rem;
+  --text-sm: 0.8rem;
+  --text-base: 0.875rem;
+  --text-md: 0.95rem;
+  --text-lg: 1.1rem;
+  --text-xl: 1.3rem;
+  --text-2xl: 1.6rem;
+  --text-3xl: 2rem;
+
+  --weight-normal: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+
+  /* ── Spacing ── */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+
+  /* ── Radius ── */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+
+  /* ── Shadows ── */
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.5);
+  --shadow-glow-stack: 0 0 20px var(--stack-glow);
+  --shadow-glow-heap: 0 0 20px var(--heap-glow);
+  --shadow-glow-meta: 0 0 20px var(--meta-glow);
+  --shadow-glow-active: 0 0 20px var(--active-glow);
+
+  /* ── Transitions ── */
+  --transition-fast: 150ms ease;
+  --transition-base: 250ms ease;
+  --transition-slow: 400ms ease;
+  --transition-spring: 500ms cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  /* ── Z-Index ── */
+  --z-base: 1;
+  --z-panel: 10;
+  --z-arrows: 20;
+  --z-overlay: 30;
+  --z-header: 40;
+  --z-modal: 50;
+
+  /* ── Layout ── */
+  --header-height: 64px;
+  --console-height: 160px;
+  --panel-min-width: 280px;
+}
+
+/* ═══════════════════════════════════════
+   JRE Visualizer — Layout
+   ═══════════════════════════════════════ */
+
+*, *::before, *::after {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html {
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  font-family: var(--font-ui);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  overflow: hidden;
+  height: 100vh;
+  width: 100vw;
+}
+
+/* ── App Shell ── */
+#app {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  width: 100vw;
+  overflow: hidden;
+}
+
+/* ── Header ── */
+.app-header {
+  height: var(--header-height);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--space-6);
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border-subtle);
+  z-index: var(--z-header);
+  flex-shrink: 0;
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.header-logo {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.header-logo-icon {
+  width: 36px;
+  height: 36px;
+  background: linear-gradient(135deg, var(--stack-primary), var(--heap-primary));
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  font-weight: var(--weight-bold);
+  color: white;
+}
+
+.header-title {
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
+  background: linear-gradient(135deg, var(--stack-primary), var(--heap-primary));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  letter-spacing: -0.02em;
+}
+
+.header-subtitle {
+  font-size: var(--text-xs);
+  color: var(--text-tertiary);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.header-center {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+}
+
+.step-counter {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  background: var(--bg-card);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+}
+
+.step-counter .current-step {
+  color: var(--active-primary);
+  font-weight: var(--weight-bold);
+}
+
+.status-indicator {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text-tertiary);
+  transition: background var(--transition-base);
+}
+
+.status-dot.ready { background: var(--text-tertiary); }
+.status-dot.running { background: var(--active-primary); animation: pulse-dot 1.5s ease infinite; }
+.status-dot.paused { background: var(--stack-primary); }
+.status-dot.completed { background: var(--meta-primary); }
+.status-dot.error { background: var(--error-primary); }
+
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* ── Main Content ── */
+.main-content {
+  flex: 1;
+  display: flex;
+  overflow: hidden;
+  position: relative;
+}
+
+/* ── 3-Panel Layout ── */
+.panel {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-right: 1px solid var(--border-subtle);
+  position: relative;
+}
+
+.panel:last-child {
+  border-right: none;
+}
+
+.panel-editor {
+  width: 35%;
+  min-width: var(--panel-min-width);
+}
+
+.panel-stack {
+  width: 25%;
+  min-width: var(--panel-min-width);
+}
+
+.panel-memory {
+  width: 40%;
+  min-width: var(--panel-min-width);
+}
+
+/* ── Panel Header ── */
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+  background: var(--bg-secondary);
+}
+
+.panel-header-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.panel-header-icon {
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+}
+
+.panel-header-icon.stack-icon {
+  background: var(--stack-bg);
+  border: 1px solid var(--stack-border);
+  color: var(--stack-primary);
+}
+
+.panel-header-icon.heap-icon {
+  background: var(--heap-bg);
+  border: 1px solid var(--heap-border);
+  color: var(--heap-primary);
+}
+
+.panel-header-icon.meta-icon {
+  background: var(--meta-bg);
+  border: 1px solid var(--meta-border);
+  color: var(--meta-primary);
+}
+
+.panel-header-icon.editor-icon {
+  background: var(--active-bg);
+  border: 1px solid var(--active-border);
+  color: var(--active-primary);
+}
+
+.panel-header-badge {
+  font-size: var(--text-xs);
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-weight: var(--weight-medium);
+  font-family: var(--font-mono);
+}
+
+/* ── Panel Body ── */
+.panel-body {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: var(--space-4);
+}
+
+.panel-body::-webkit-scrollbar {
+  width: 6px;
+}
+
+.panel-body::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.panel-body::-webkit-scrollbar-thumb {
+  background: var(--border-light);
+  border-radius: 3px;
+}
+
+.panel-body::-webkit-scrollbar-thumb:hover {
+  background: var(--border-medium);
+}
+
+/* ── Console ── */
+.console-wrapper {
+  height: var(--console-height);
+  flex-shrink: 0;
+  border-top: 1px solid var(--border-subtle);
+  z-index: var(--z-panel);
+}
+
+/* ── SVG Arrow Overlay ── */
+.arrow-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: var(--z-arrows);
+}
+
+/* ── Empty State ── */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  gap: var(--space-3);
+  color: var(--text-tertiary);
+  text-align: center;
+  padding: var(--space-6);
+}
+
+.empty-state-icon {
+  font-size: 2rem;
+  opacity: 0.5;
+}
+
+.empty-state-text {
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+/* ── Responsive ── */
+@media (max-width: 1200px) {
+  .panel-editor { width: 40%; }
+  .panel-stack { width: 30%; }
+  .panel-memory { width: 30%; }
+}
+
+@media (max-width: 900px) {
+  .main-content {
+    flex-direction: column;
+  }
+  .panel {
+    width: 100% !important;
+    border-right: none;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+  .panel-editor { height: 40%; }
+  .panel-stack { height: 30%; }
+  .panel-memory { height: 30%; }
+  .header-subtitle { display: none; }
+  .header-center { display: none; }
+}
+
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+/* ═══════════════════════════════════════
+   JRE Visualizer — Editor Panel
+   ═══════════════════════════════════════ */
+
+.editor-container {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.editor-mount {
+  flex: 1;
+  overflow: hidden;
+  border-radius: 0;
+}
+
+/* Override Monaco Editor theme for seamless dark integration */
+.monaco-editor,
+.monaco-editor .margin,
+.monaco-editor-background,
+.monaco-editor .inputarea.ime-input {
+  background-color: var(--bg-primary) !important;
+}
+
+.monaco-editor .line-numbers {
+  color: var(--text-muted) !important;
+}
+
+.monaco-editor .current-line ~ .line-numbers {
+  color: var(--text-secondary) !important;
+}
+
+/* ── Line Highlight Decoration ── */
+.executing-line-highlight {
+  background: rgba(251, 191, 36, 0.12) !important;
+  border-left: 3px solid var(--active-primary) !important;
+}
+
+.executing-line-glow {
+  background: linear-gradient(90deg, rgba(251, 191, 36, 0.08), transparent) !important;
+}
+
+.executed-line-highlight {
+  background: rgba(16, 185, 129, 0.06) !important;
+  border-left: 3px solid rgba(16, 185, 129, 0.3) !important;
+}
+
+/* ── Controls Bar ── */
+.editor-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  background: var(--bg-secondary);
+  border-top: 1px solid var(--border-subtle);
+  flex-wrap: wrap;
+}
+
+.editor-controls-left {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.editor-controls-right {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-left: auto;
+}
+
+/* ── Example Dropdown ── */
+.example-dropdown {
+  position: relative;
+}
+
+.example-select {
+  appearance: none;
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2) var(--space-8) var(--space-2) var(--space-3);
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='rgba(255,255,255,0.4)' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 8px center;
+}
+
+.example-select:hover {
+  border-color: var(--border-medium);
+  color: var(--text-primary);
+}
+
+.example-select:focus {
+  outline: none;
+  border-color: var(--stack-primary);
+  box-shadow: 0 0 0 2px rgba(0, 212, 255, 0.15);
+}
+
+.example-select option {
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+}
+
+/* ── Speed Slider ── */
+.speed-control {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.speed-label {
+  font-size: var(--text-xs);
+  color: var(--text-tertiary);
+  white-space: nowrap;
+}
+
+.speed-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 80px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--border-light);
+  outline: none;
+  cursor: pointer;
+}
+
+.speed-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--stack-primary);
+  border: 2px solid var(--bg-primary);
+  cursor: pointer;
+  transition: transform var(--transition-fast);
+}
+
+.speed-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.2);
+}
+
+.speed-slider::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--stack-primary);
+  border: 2px solid var(--bg-primary);
+  cursor: pointer;
+}
+
+/* ═══════════════════════════════════════
+   JRE Visualizer — Stack Panel
+   ═══════════════════════════════════════ */
+
+.stack-panel-body {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  min-height: 100%;
+  justify-content: flex-start;
+}
+
+.stack-frame {
+  background: var(--stack-bg);
+  border: 1px solid var(--stack-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  transition: all var(--transition-base);
+  backdrop-filter: var(--glass-blur);
+  animation: stack-push 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.stack-frame.active {
+  border-color: var(--active-primary);
+  box-shadow: var(--shadow-glow-active);
+}
+
+.stack-frame.popping {
+  animation: stack-pop 0.35s ease forwards;
+}
+
+.frame-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-2) var(--space-3);
+  background: rgba(0, 212, 255, 0.06);
+  border-bottom: 1px solid rgba(0, 212, 255, 0.1);
+}
+
+.stack-frame.active .frame-header {
+  background: rgba(251, 191, 36, 0.08);
+  border-bottom-color: rgba(251, 191, 36, 0.15);
+}
+
+.frame-method-name {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--stack-primary);
+}
+
+.stack-frame.active .frame-method-name { color: var(--active-primary); }
+
+.frame-badge {
+  font-size: var(--text-xs);
+  padding: 1px 6px;
+  border-radius: 8px;
+  background: rgba(0, 212, 255, 0.15);
+  color: var(--stack-primary);
+  font-family: var(--font-mono);
+}
+
+.stack-frame.active .frame-badge {
+  background: rgba(251, 191, 36, 0.15);
+  color: var(--active-primary);
+}
+
+.frame-variables { padding: var(--space-2) var(--space-3); }
+
+.frame-var {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 3px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+  font-size: var(--text-xs);
+}
+
+.frame-var:last-child { border-bottom: none; }
+
+.var-name { font-family: var(--font-mono); color: var(--text-secondary); }
+.var-type { font-family: var(--font-mono); color: var(--text-muted); font-size: 0.65rem; margin-left: var(--space-1); }
+.var-value { font-family: var(--font-mono); font-weight: var(--weight-medium); color: var(--stack-primary); }
+.var-value.ref { color: var(--heap-primary); }
+.var-value.ref::before { content: '→ '; color: var(--text-muted); font-size: 0.6rem; }
+.var-value.null-ref { color: var(--text-muted); font-style: italic; }
+.var-value.updated { animation: value-flash 0.5s ease; }
+
+.stack-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: var(--text-tertiary);
+  gap: var(--space-3);
+  text-align: center;
+}
+
+.stack-empty-icon { font-size: 2.5rem; opacity: 0.3; }
+.stack-empty-text { font-size: var(--text-sm); }
+
+.stack-direction {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+/* ═══════════════════════════════════════
+   JRE Visualizer — Heap + Metaspace
+   ═══════════════════════════════════════ */
+
+.memory-panel-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4);
+}
+
+/* ── Section Headers ── */
+.memory-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.memory-section-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.memory-section-header.heap-header { color: var(--heap-primary); }
+.memory-section-header.pool-header { color: var(--string-primary); }
+.memory-section-header.meta-header { color: var(--meta-primary); }
+
+.section-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+.section-dot.heap-dot { background: var(--heap-primary); }
+.section-dot.pool-dot { background: var(--string-primary); }
+.section-dot.meta-dot { background: var(--meta-primary); }
+
+/* ── Heap Object Card ── */
+.heap-object {
+  background: var(--heap-bg);
+  border: 1px solid var(--heap-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  backdrop-filter: var(--glass-blur);
+  animation: heap-appear 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.heap-object.gc-eligible {
+  opacity: 0.35;
+  border-color: var(--gc-border);
+  background: var(--gc-bg);
+  border-style: dashed;
+}
+
+.heap-object.gc-eligible .heap-object-header {
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.heap-object-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-2) var(--space-3);
+  background: rgba(168, 85, 247, 0.06);
+  border-bottom: 1px solid rgba(168, 85, 247, 0.1);
+}
+
+.heap-class-name {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--heap-primary);
+}
+
+.heap-object-id {
+  font-size: var(--text-xs);
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+  background: rgba(168, 85, 247, 0.1);
+  padding: 1px 6px;
+  border-radius: 8px;
+}
+
+.heap-fields { padding: var(--space-2) var(--space-3); }
+
+.heap-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 3px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+  font-size: var(--text-xs);
+}
+
+.heap-field:last-child { border-bottom: none; }
+
+.field-name { font-family: var(--font-mono); color: var(--text-secondary); }
+.field-value { font-family: var(--font-mono); font-weight: var(--weight-medium); color: var(--heap-primary); }
+.field-value.updated { animation: value-flash 0.5s ease; }
+
+/* ── Array Visualization ── */
+.heap-array {
+  background: var(--heap-bg);
+  border: 1px solid var(--heap-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  backdrop-filter: var(--glass-blur);
+  animation: heap-appear 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.heap-array-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-2) var(--space-3);
+  background: rgba(168, 85, 247, 0.06);
+  border-bottom: 1px solid rgba(168, 85, 247, 0.1);
+}
+
+.array-cells {
+  display: flex;
+  padding: var(--space-2) var(--space-3);
+  gap: 2px;
+  overflow-x: auto;
+}
+
+.array-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 36px;
+}
+
+.array-index {
+  font-size: 0.6rem;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  margin-bottom: 2px;
+}
+
+.array-value {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--heap-primary);
+  padding: 4px 8px;
+  background: rgba(168, 85, 247, 0.1);
+  border: 1px solid rgba(168, 85, 247, 0.2);
+  border-radius: 4px;
+  min-width: 32px;
+  text-align: center;
+}
+
+.array-value.active {
+  border-color: var(--active-primary);
+  background: rgba(251, 191, 36, 0.1);
+  color: var(--active-primary);
+}
+
+/* ── String Pool ── */
+.string-pool-area {
+  background: rgba(249, 115, 22, 0.03);
+  border: 1px dashed var(--string-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+}
+
+.string-pool-entries {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.string-entry {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--string-primary);
+  background: var(--string-bg);
+  border: 1px solid var(--string-border);
+  padding: 3px 10px;
+  border-radius: var(--radius-sm);
+  animation: heap-appear 0.3s ease;
+}
+
+.string-entry::before { content: '"'; color: var(--text-muted); }
+.string-entry::after { content: '"'; color: var(--text-muted); }
+
+/* ── Metaspace Card ── */
+.metaspace-class {
+  background: var(--meta-bg);
+  border: 1px solid var(--meta-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  backdrop-filter: var(--glass-blur);
+  animation: class-load 0.5s ease;
+}
+
+.metaspace-class-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-2) var(--space-3);
+  background: rgba(16, 185, 129, 0.06);
+  border-bottom: 1px solid rgba(16, 185, 129, 0.1);
+}
+
+.meta-class-name {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--meta-primary);
+}
+
+.meta-badge {
+  font-size: var(--text-xs);
+  padding: 1px 6px;
+  border-radius: 8px;
+  background: rgba(16, 185, 129, 0.15);
+  color: var(--meta-primary);
+  font-family: var(--font-mono);
+}
+
+.metaspace-content { padding: var(--space-2) var(--space-3); }
+
+.meta-section-label {
+  font-size: 0.65rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-top: var(--space-2);
+  margin-bottom: var(--space-1);
+}
+
+.meta-section-label:first-child { margin-top: 0; }
+
+.meta-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 0;
+  font-size: var(--text-xs);
+}
+
+.meta-field-name { font-family: var(--font-mono); color: var(--text-secondary); }
+.meta-field-value { font-family: var(--font-mono); color: var(--meta-primary); font-weight: var(--weight-medium); }
+.meta-field-value.updated { animation: value-flash 0.5s ease; }
+
+.meta-method {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--text-tertiary);
+  padding: 1px 0;
+}
+
+/* ── GC Badge ── */
+.gc-badge {
+  font-size: 0.6rem;
+  padding: 1px 5px;
+  border-radius: 6px;
+  background: rgba(239, 68, 68, 0.15);
+  color: var(--error-primary);
+  font-family: var(--font-mono);
+}
+
+/* ── Empty States ── */
+.heap-empty, .meta-empty {
+  text-align: center;
+  padding: var(--space-4);
+  color: var(--text-tertiary);
+  font-size: var(--text-xs);
+}
+
+/* ═══════════════════════════════════════
+   JRE Visualizer — Console
+   ═══════════════════════════════════════ */
+
+.console-container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--console-bg);
+}
+
+.console-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+}
+
+.console-header-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--console-text);
+}
+
+.console-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--console-text);
+}
+
+.console-clear-btn {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-family: var(--font-ui);
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  transition: all var(--transition-fast);
+}
+
+.console-clear-btn:hover {
+  color: var(--text-secondary);
+  background: var(--bg-card);
+}
+
+.console-output {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--space-3) var(--space-4);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  line-height: 1.6;
+}
+
+.console-line {
+  color: var(--console-text);
+  padding: 1px 0;
+  animation: console-type 0.2s ease;
+}
+
+.console-line.error {
+  color: var(--error-primary);
+}
+
+.console-line::before {
+  content: '>>> ';
+  color: var(--text-muted);
+}
+
+.console-line.error::before {
+  content: '✗ ';
+  color: var(--error-primary);
+}
+
+.console-empty {
+  color: var(--text-muted);
+  font-style: italic;
+  font-size: var(--text-xs);
+}
+
+.console-output::-webkit-scrollbar { width: 4px; }
+.console-output::-webkit-scrollbar-track { background: transparent; }
+.console-output::-webkit-scrollbar-thumb { background: var(--border-light); border-radius: 2px; }
+
+/* ═══════════════════════════════════════
+   JRE Visualizer — Controls
+   ═══════════════════════════════════════ */
+
+/* ── Base Button ── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  white-space: nowrap;
+  user-select: none;
+}
+
+.btn:hover {
+  background: var(--bg-card-hover);
+  color: var(--text-primary);
+  border-color: var(--border-medium);
+}
+
+.btn:active {
+  transform: scale(0.97);
+}
+
+.btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.btn-icon {
+  font-size: 0.85em;
+}
+
+/* ── Run Button ── */
+.btn-run {
+  background: linear-gradient(135deg, #059669, #10b981);
+  border-color: rgba(16, 185, 129, 0.4);
+  color: white;
+  font-weight: var(--weight-semibold);
+  padding: var(--space-2) var(--space-4);
+}
+
+.btn-run:hover {
+  background: linear-gradient(135deg, #10b981, #34d399);
+  border-color: rgba(16, 185, 129, 0.6);
+  color: white;
+  box-shadow: 0 0 20px rgba(16, 185, 129, 0.2);
+}
+
+/* ── Next Step Button ── */
+.btn-next {
+  background: linear-gradient(135deg, #0284c7, #0ea5e9);
+  border-color: rgba(14, 165, 233, 0.4);
+  color: white;
+  font-weight: var(--weight-semibold);
+}
+
+.btn-next:hover {
+  background: linear-gradient(135deg, #0ea5e9, #38bdf8);
+  border-color: rgba(14, 165, 233, 0.6);
+  color: white;
+  box-shadow: 0 0 20px rgba(14, 165, 233, 0.2);
+}
+
+/* ── Prev Button ── */
+.btn-prev {
+  background: var(--bg-card);
+  border-color: var(--border-light);
+}
+
+/* ── Reset Button ── */
+.btn-reset {
+  background: var(--bg-card);
+  border-color: var(--border-light);
+}
+
+.btn-reset:hover {
+  border-color: rgba(239, 68, 68, 0.3);
+  color: var(--error-primary);
+}
+
+/* ── Auto Play Button ── */
+.btn-autoplay {
+  background: linear-gradient(135deg, #7c3aed, #8b5cf6);
+  border-color: rgba(139, 92, 246, 0.4);
+  color: white;
+  font-weight: var(--weight-semibold);
+}
+
+.btn-autoplay:hover {
+  background: linear-gradient(135deg, #8b5cf6, #a78bfa);
+  border-color: rgba(139, 92, 246, 0.6);
+  color: white;
+  box-shadow: 0 0 20px rgba(139, 92, 246, 0.2);
+}
+
+.btn-autoplay.playing {
+  background: linear-gradient(135deg, #dc2626, #ef4444);
+  border-color: rgba(239, 68, 68, 0.4);
+}
+
+.btn-autoplay.playing:hover {
+  background: linear-gradient(135deg, #ef4444, #f87171);
+  border-color: rgba(239, 68, 68, 0.6);
+  box-shadow: 0 0 20px rgba(239, 68, 68, 0.2);
+}
+
+/* ── Keyboard hint ── */
+.kbd-hint {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0px 4px;
+  font-size: 0.6rem;
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border-subtle);
+  border-radius: 3px;
+  margin-left: 4px;
+  line-height: 1.4;
+}
+
+/* ═══════════════════════════════════════
+   JRE Visualizer — SVG Arrows
+   ═══════════════════════════════════════ */
+
+.arrow-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: var(--z-arrows);
+  overflow: visible;
+}
+
+.ref-arrow {
+  fill: none;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.6;
+  transition: opacity var(--transition-base);
+}
+
+.ref-arrow.object-ref {
+  stroke: var(--heap-primary);
+}
+
+.ref-arrow.string-ref {
+  stroke: var(--string-primary);
+}
+
+.ref-arrow.array-ref {
+  stroke: var(--heap-secondary);
+}
+
+.ref-arrow.active {
+  opacity: 1;
+  stroke-width: 2;
+  filter: drop-shadow(0 0 4px currentColor);
+}
+
+.ref-arrow.drawing {
+  stroke-dasharray: 1000;
+  stroke-dashoffset: 1000;
+  animation: draw-arrow 0.6s ease forwards;
+}
+
+/* Arrow markers */
+.arrow-marker {
+  fill: var(--heap-primary);
+}
+
+.arrow-marker.string-marker {
+  fill: var(--string-primary);
+}
+
+/* Null reference indicator */
+.null-indicator {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  fill: var(--text-muted);
+}
+
+/* ═══════════════════════════════════════
+   JRE Visualizer — Animations
+   ═══════════════════════════════════════ */
+
+/* ── Stack Push ── */
+@keyframes stack-push {
+  0% {
+    opacity: 0;
+    transform: translateY(30px) scale(0.9);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(-4px) scale(1.02);
+  }
+  100% {
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* ── Stack Pop ── */
+@keyframes stack-pop {
+  0% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-30px) scale(0.85);
+  }
+}
+
+/* ── Heap Appear ── */
+@keyframes heap-appear {
+  0% {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.03);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* ── Class Load ── */
+@keyframes class-load {
+  0% {
+    opacity: 0;
+    transform: translateX(-20px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* ── Value Flash ── */
+@keyframes value-flash {
+  0% {
+    background-color: rgba(251, 191, 36, 0.3);
+    border-radius: 3px;
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+/* ── Draw Arrow ── */
+@keyframes draw-arrow {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* ── Console Type ── */
+@keyframes console-type {
+  0% {
+    opacity: 0;
+    transform: translateX(-5px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* ── GC Fade ── */
+@keyframes gc-fade {
+  0% { opacity: 1; }
+  100% { opacity: 0.35; border-style: dashed; }
+}
+
+/* ── Pulse Glow ── */
+@keyframes pulse-glow {
+  0%, 100% { box-shadow: 0 0 10px rgba(251, 191, 36, 0.15); }
+  50% { box-shadow: 0 0 25px rgba(251, 191, 36, 0.35); }
+}
+
+/* ── Fade In ── */
+@keyframes fadeIn {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+/* ── Slide Up ── */
+@keyframes slideUp {
+  0% { opacity: 0; transform: translateY(10px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+/* ── Shimmer (loading) ── */
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+
+  </style>
+</head>
+<body>
+  <div id="app">
+    <header class="app-header">
+      <div class="header-left">
+        <div class="header-logo">
+          <div class="header-logo-icon">☕</div>
+          <div>
+            <div class="header-title">JRE Visualizer</div>
+            <div class="header-subtitle">Understand Java Execution at the Memory Level</div>
+          </div>
+        </div>
+      </div>
+      <div class="header-center">
+        <div class="step-counter" id="stepCounter">Step <span class="current-step">0</span> of 0</div>
+        <div class="status-indicator">
+          <span class="status-dot" id="statusDot"></span>
+          <span id="statusText">Ready</span>
+        </div>
+      </div>
+      <div class="header-right">
+        <div class="example-dropdown">
+          <select class="example-select" id="exampleSelect">
+            <option value="">📂 Load Example...</option>
+          </select>
+        </div>
+      </div>
+    </header>
+
+    <div class="main-content">
+      <svg class="arrow-overlay" id="arrowSvg"></svg>
+
+      <div class="panel panel-editor">
+        <div class="panel-header">
+          <div class="panel-header-title">
+            <span class="panel-header-icon editor-icon">✎</span>
+            Code Editor
+          </div>
+          <span class="panel-header-badge" style="color:var(--active-primary);background:var(--active-bg);border:1px solid var(--active-border)">Java</span>
+        </div>
+        <div class="editor-container">
+          <div class="editor-mount" id="editorMount"></div>
+          <div class="editor-controls">
+            <div class="editor-controls-left">
+              <button class="btn btn-run" id="btnRun"><span class="btn-icon">▶</span> Run</button>
+              <button class="btn btn-next" id="btnNext" disabled><span class="btn-icon">⏭</span> Next<span class="kbd-hint">→</span></button>
+              <button class="btn btn-prev" id="btnPrev" disabled><span class="btn-icon">⏮</span> Prev<span class="kbd-hint">←</span></button>
+              <button class="btn btn-reset" id="btnReset" disabled><span class="btn-icon">🔄</span> Reset</button>
+              <button class="btn btn-autoplay" id="btnAutoPlay" disabled><span class="btn-icon">▶▶</span> <span class="btn-text">Auto</span></button>
+            </div>
+            <div class="editor-controls-right">
+              <div class="speed-control">
+                <span class="speed-label">Speed:</span>
+                <input type="range" class="speed-slider" id="speedSlider" min="100" max="2000" value="500" step="50">
+                <span class="speed-label" id="speedLabel">500ms</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel panel-stack">
+        <div class="panel-header">
+          <div class="panel-header-title">
+            <span class="panel-header-icon stack-icon">⚡</span>
+            Stack Memory
+          </div>
+          <span class="panel-header-badge" style="color:var(--stack-primary);background:var(--stack-bg);border:1px solid var(--stack-border)">LIFO</span>
+        </div>
+        <div class="panel-body" id="stackBody">
+          <div class="stack-empty">
+            <div class="stack-empty-icon">📦</div>
+            <div class="stack-empty-text">No stack frames<br><span style="font-size:0.7rem;color:var(--text-muted)">Click Run to start execution</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel panel-memory">
+        <div class="panel-header">
+          <div class="panel-header-title">
+            <span class="panel-header-icon heap-icon">💎</span>
+            Heap + Metaspace
+          </div>
+          <span class="panel-header-badge" style="color:var(--heap-primary);background:var(--heap-bg);border:1px solid var(--heap-border)">Dynamic</span>
+        </div>
+        <div class="panel-body" id="memoryBody">
+          <div id="heapBody">
+            <div class="memory-section">
+              <div class="memory-section-header heap-header"><span class="section-dot heap-dot"></span> Heap Memory</div>
+              <div class="heap-empty">No objects allocated yet</div>
+            </div>
+            <div class="memory-section">
+              <div class="memory-section-header pool-header"><span class="section-dot pool-dot"></span> String Pool</div>
+              <div class="heap-empty">No strings in pool</div>
+            </div>
+          </div>
+          <div id="metaspaceBody">
+            <div class="memory-section">
+              <div class="memory-section-header meta-header"><span class="section-dot meta-dot"></span> Metaspace</div>
+              <div class="meta-empty">No classes loaded</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="console-wrapper" id="consoleWrapper"></div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.45.0/min/vs/loader.js"></script>
+  <script>
+// ═══════════════════════════════════════
+// JRE Visualizer — Java Tokenizer
+// ═══════════════════════════════════════
+
+const TokenType = {
+  // Literals
+  NUMBER: 'NUMBER',
+  STRING: 'STRING',
+  CHAR: 'CHAR',
+  BOOLEAN: 'BOOLEAN',
+  NULL: 'NULL',
+
+  // Identifiers & Keywords
+  IDENTIFIER: 'IDENTIFIER',
+  KEYWORD: 'KEYWORD',
+  TYPE: 'TYPE',
+  MODIFIER: 'MODIFIER',
+
+  // Operators
+  PLUS: 'PLUS',
+  MINUS: 'MINUS',
+  STAR: 'STAR',
+  SLASH: 'SLASH',
+  PERCENT: 'PERCENT',
+  ASSIGN: 'ASSIGN',
+  PLUS_ASSIGN: 'PLUS_ASSIGN',
+  MINUS_ASSIGN: 'MINUS_ASSIGN',
+  STAR_ASSIGN: 'STAR_ASSIGN',
+  SLASH_ASSIGN: 'SLASH_ASSIGN',
+  INCREMENT: 'INCREMENT',
+  DECREMENT: 'DECREMENT',
+  EQUALS: 'EQUALS',
+  NOT_EQUALS: 'NOT_EQUALS',
+  LESS: 'LESS',
+  GREATER: 'GREATER',
+  LESS_EQUAL: 'LESS_EQUAL',
+  GREATER_EQUAL: 'GREATER_EQUAL',
+  AND: 'AND',
+  OR: 'OR',
+  NOT: 'NOT',
+
+  // Delimiters
+  LPAREN: 'LPAREN',
+  RPAREN: 'RPAREN',
+  LBRACE: 'LBRACE',
+  RBRACE: 'RBRACE',
+  LBRACKET: 'LBRACKET',
+  RBRACKET: 'RBRACKET',
+  SEMICOLON: 'SEMICOLON',
+  COMMA: 'COMMA',
+  DOT: 'DOT',
+
+  // Special
+  EOF: 'EOF',
+};
+
+const KEYWORDS = new Set([
+  'class', 'new', 'return', 'if', 'else', 'for', 'while', 'do',
+  'this', 'super', 'extends', 'implements',
+  'break', 'continue', 'switch', 'case', 'default',
+  'try', 'catch', 'finally', 'throw', 'throws',
+  'import', 'package',
+]);
+
+const TYPES = new Set([
+  'int', 'double', 'float', 'long', 'short', 'byte',
+  'boolean', 'char', 'void', 'String',
+]);
+
+const MODIFIERS = new Set([
+  'public', 'private', 'protected', 'static', 'final', 'abstract',
+]);
+
+class Token {
+  constructor(type, value, line, column) {
+    this.type = type;
+    this.value = value;
+    this.line = line;
+    this.column = column;
+  }
+}
+
+class Tokenizer {
+  constructor(source) {
+    this.source = source;
+    this.pos = 0;
+    this.line = 1;
+    this.column = 1;
+    this.tokens = [];
+  }
+
+  tokenize() {
+    while (this.pos < this.source.length) {
+      this.skipWhitespaceAndComments();
+      if (this.pos >= this.source.length) break;
+
+      const ch = this.source[this.pos];
+
+      if (this.isDigit(ch)) {
+        this.readNumber();
+      } else if (ch === '"') {
+        this.readString();
+      } else if (ch === "'") {
+        this.readChar();
+      } else if (this.isAlpha(ch) || ch === '_') {
+        this.readIdentifier();
+      } else {
+        this.readOperatorOrDelimiter();
+      }
+    }
+
+    this.tokens.push(new Token(TokenType.EOF, null, this.line, this.column));
+    return this.tokens;
+  }
+
+  skipWhitespaceAndComments() {
+    while (this.pos < this.source.length) {
+      const ch = this.source[this.pos];
+      if (ch === ' ' || ch === '\t' || ch === '\r') {
+        this.advance();
+      } else if (ch === '\n') {
+        this.line++;
+        this.column = 1;
+        this.pos++;
+      } else if (ch === '/' && this.pos + 1 < this.source.length) {
+        if (this.source[this.pos + 1] === '/') {
+          // Single-line comment
+          while (this.pos < this.source.length && this.source[this.pos] !== '\n') {
+            this.pos++;
+          }
+        } else if (this.source[this.pos + 1] === '*') {
+          // Multi-line comment
+          this.pos += 2;
+          while (this.pos + 1 < this.source.length &&
+            !(this.source[this.pos] === '*' && this.source[this.pos + 1] === '/')) {
+            if (this.source[this.pos] === '\n') { this.line++; this.column = 1; }
+            this.pos++;
+          }
+          this.pos += 2; // skip */
+        } else {
+          break;
+        }
+      } else {
+        break;
+      }
+    }
+  }
+
+  advance() {
+    this.pos++;
+    this.column++;
+  }
+
+  peek(offset = 0) {
+    return this.source[this.pos + offset] || '\0';
+  }
+
+  isDigit(ch) { return ch >= '0' && ch <= '9'; }
+  isAlpha(ch) { return (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || ch === '_'; }
+  isAlphaNumeric(ch) { return this.isAlpha(ch) || this.isDigit(ch); }
+
+  readNumber() {
+    const startLine = this.line, startCol = this.column;
+    let num = '';
+    let isDouble = false;
+
+    while (this.pos < this.source.length && (this.isDigit(this.source[this.pos]) || this.source[this.pos] === '.')) {
+      if (this.source[this.pos] === '.') {
+        if (isDouble) break;
+        isDouble = true;
+      }
+      num += this.source[this.pos];
+      this.advance();
+    }
+
+    // Skip type suffixes like f, d, L
+    if (this.pos < this.source.length && 'fFdDlL'.includes(this.source[this.pos])) {
+      this.advance();
+    }
+
+    this.tokens.push(new Token(TokenType.NUMBER, isDouble ? parseFloat(num) : parseInt(num, 10), startLine, startCol));
+  }
+
+  readString() {
+    const startLine = this.line, startCol = this.column;
+    this.advance(); // skip opening "
+    let str = '';
+
+    while (this.pos < this.source.length && this.source[this.pos] !== '"') {
+      if (this.source[this.pos] === '\\') {
+        this.advance();
+        const esc = this.source[this.pos];
+        switch (esc) {
+          case 'n': str += '\n'; break;
+          case 't': str += '\t'; break;
+          case '\\': str += '\\'; break;
+          case '"': str += '"'; break;
+          default: str += esc;
+        }
+      } else {
+        str += this.source[this.pos];
+      }
+      if (this.source[this.pos] === '\n') { this.line++; this.column = 1; this.pos++; }
+      else { this.advance(); }
+    }
+
+    this.advance(); // skip closing "
+    this.tokens.push(new Token(TokenType.STRING, str, startLine, startCol));
+  }
+
+  readChar() {
+    const startLine = this.line, startCol = this.column;
+    this.advance(); // skip opening '
+    let ch = this.source[this.pos];
+    if (ch === '\\') {
+      this.advance();
+      const esc = this.source[this.pos];
+      switch (esc) {
+        case 'n': ch = '\n'; break;
+        case 't': ch = '\t'; break;
+        case '\\': ch = '\\'; break;
+        case "'": ch = "'"; break;
+        default: ch = esc;
+      }
+    }
+    this.advance();
+    this.advance(); // skip closing '
+    this.tokens.push(new Token(TokenType.CHAR, ch, startLine, startCol));
+  }
+
+  readIdentifier() {
+    const startLine = this.line, startCol = this.column;
+    let id = '';
+
+    while (this.pos < this.source.length && this.isAlphaNumeric(this.source[this.pos])) {
+      id += this.source[this.pos];
+      this.advance();
+    }
+
+    if (id === 'true' || id === 'false') {
+      this.tokens.push(new Token(TokenType.BOOLEAN, id === 'true', startLine, startCol));
+    } else if (id === 'null') {
+      this.tokens.push(new Token(TokenType.NULL, null, startLine, startCol));
+    } else if (TYPES.has(id)) {
+      this.tokens.push(new Token(TokenType.TYPE, id, startLine, startCol));
+    } else if (MODIFIERS.has(id)) {
+      this.tokens.push(new Token(TokenType.MODIFIER, id, startLine, startCol));
+    } else if (KEYWORDS.has(id)) {
+      this.tokens.push(new Token(TokenType.KEYWORD, id, startLine, startCol));
+    } else {
+      this.tokens.push(new Token(TokenType.IDENTIFIER, id, startLine, startCol));
+    }
+  }
+
+  readOperatorOrDelimiter() {
+    const startLine = this.line, startCol = this.column;
+    const ch = this.source[this.pos];
+    const next = this.peek(1);
+
+    // Two-character operators
+    if (ch === '+' && next === '+') { this.advance(); this.advance(); this.tokens.push(new Token(TokenType.INCREMENT, '++', startLine, startCol)); return; }
+    if (ch === '-' && next === '-') { this.advance(); this.advance(); this.tokens.push(new Token(TokenType.DECREMENT, '--', startLine, startCol)); return; }
+    if (ch === '+' && next === '=') { this.advance(); this.advance(); this.tokens.push(new Token(TokenType.PLUS_ASSIGN, '+=', startLine, startCol)); return; }
+    if (ch === '-' && next === '=') { this.advance(); this.advance(); this.tokens.push(new Token(TokenType.MINUS_ASSIGN, '-=', startLine, startCol)); return; }
+    if (ch === '*' && next === '=') { this.advance(); this.advance(); this.tokens.push(new Token(TokenType.STAR_ASSIGN, '*=', startLine, startCol)); return; }
+    if (ch === '/' && next === '=') { this.advance(); this.advance(); this.tokens.push(new Token(TokenType.SLASH_ASSIGN, '/=', startLine, startCol)); return; }
+    if (ch === '=' && next === '=') { this.advance(); this.advance(); this.tokens.push(new Token(TokenType.EQUALS, '==', startLine, startCol)); return; }
+    if (ch === '!' && next === '=') { this.advance(); this.advance(); this.tokens.push(new Token(TokenType.NOT_EQUALS, '!=', startLine, startCol)); return; }
+    if (ch === '<' && next === '=') { this.advance(); this.advance(); this.tokens.push(new Token(TokenType.LESS_EQUAL, '<=', startLine, startCol)); return; }
+    if (ch === '>' && next === '=') { this.advance(); this.advance(); this.tokens.push(new Token(TokenType.GREATER_EQUAL, '>=', startLine, startCol)); return; }
+    if (ch === '&' && next === '&') { this.advance(); this.advance(); this.tokens.push(new Token(TokenType.AND, '&&', startLine, startCol)); return; }
+    if (ch === '|' && next === '|') { this.advance(); this.advance(); this.tokens.push(new Token(TokenType.OR, '||', startLine, startCol)); return; }
+
+    // Single-character
+    this.advance();
+    const map = {
+      '+': TokenType.PLUS, '-': TokenType.MINUS, '*': TokenType.STAR,
+      '/': TokenType.SLASH, '%': TokenType.PERCENT, '=': TokenType.ASSIGN,
+      '<': TokenType.LESS, '>': TokenType.GREATER, '!': TokenType.NOT,
+      '(': TokenType.LPAREN, ')': TokenType.RPAREN,
+      '{': TokenType.LBRACE, '}': TokenType.RBRACE,
+      '[': TokenType.LBRACKET, ']': TokenType.RBRACKET,
+      ';': TokenType.SEMICOLON, ',': TokenType.COMMA, '.': TokenType.DOT,
+    };
+
+    const tokenType = map[ch];
+    if (tokenType) {
+      this.tokens.push(new Token(tokenType, ch, startLine, startCol));
+    }
+    // Skip unknown characters silently
+  }
+}
+
+// ═══════════════════════════════════════
+// JRE Visualizer — Java Parser (AST Builder)
+// ═══════════════════════════════════════
+
+
+class Parser {
+  constructor(tokens) {
+    this.tokens = tokens;
+    this.pos = 0;
+  }
+
+  current() { return this.tokens[this.pos]; }
+  peek(offset = 1) { return this.tokens[this.pos + offset] || this.tokens[this.tokens.length - 1]; }
+
+  advance() {
+    const t = this.tokens[this.pos];
+    this.pos++;
+    return t;
+  }
+
+  expect(type, msg) {
+    const t = this.current();
+    if (t.type !== type) throw new Error(`Parse error line ${t.line}: expected ${msg || type}, got ${t.type}(${t.value})`);
+    return this.advance();
+  }
+
+  match(type, value) {
+    const t = this.current();
+    if (t.type === type && (value === undefined || t.value === value)) { this.advance(); return true; }
+    return false;
+  }
+
+  check(type, value) {
+    const t = this.current();
+    return t.type === type && (value === undefined || t.value === value);
+  }
+
+  parse() {
+    const classes = [];
+    while (!this.check(TokenType.EOF)) {
+      this.skipModifiers();
+      if (this.check(TokenType.KEYWORD, 'class')) {
+        classes.push(this.parseClass());
+      } else {
+        this.advance();
+      }
+    }
+    return { type: 'Program', classes, line: 1 };
+  }
+
+  skipModifiers() {
+    const mods = [];
+    while (this.check(TokenType.MODIFIER)) {
+      mods.push(this.advance().value);
+    }
+    return mods;
+  }
+
+  parseClass() {
+    const line = this.current().line;
+    this.expect(TokenType.KEYWORD, 'class');
+    const name = this.expect(TokenType.IDENTIFIER, 'class name').value;
+    let superClass = null;
+    if (this.check(TokenType.KEYWORD, 'extends')) {
+      this.advance();
+      superClass = this.expect(TokenType.IDENTIFIER).value;
+    }
+    // skip implements
+    if (this.check(TokenType.KEYWORD, 'implements')) {
+      this.advance();
+      while (!this.check(TokenType.LBRACE) && !this.check(TokenType.EOF)) this.advance();
+    }
+    this.expect(TokenType.LBRACE, '{');
+    const fields = [], methods = [], constructors = [];
+    while (!this.check(TokenType.RBRACE) && !this.check(TokenType.EOF)) {
+      this.parseClassMember(name, fields, methods, constructors);
+    }
+    this.expect(TokenType.RBRACE, '}');
+    return { type: 'ClassDeclaration', name, superClass, fields, methods, constructors, line };
+  }
+
+  parseClassMember(className, fields, methods, constructors) {
+    const mods = this.skipModifiers();
+    const isStatic = mods.includes('static');
+
+    // Constructor: ClassName(
+    if (this.check(TokenType.IDENTIFIER, className) && this.peek().type === TokenType.LPAREN) {
+      constructors.push(this.parseConstructor(className, mods));
+      return;
+    }
+
+    // Method or Field: need a type
+    const returnType = this.parseType();
+    if (!returnType) { this.advance(); return; }
+
+    const name = this.expect(TokenType.IDENTIFIER, 'member name').value;
+
+    if (this.check(TokenType.LPAREN)) {
+      methods.push(this.parseMethod(name, returnType, isStatic, mods));
+    } else {
+      fields.push(this.parseFieldDecl(name, returnType, isStatic, mods));
+    }
+  }
+
+  parseType() {
+    if (this.check(TokenType.TYPE)) {
+      let t = this.advance().value;
+      if (this.check(TokenType.LBRACKET)) { this.advance(); this.expect(TokenType.RBRACKET); t += '[]'; }
+      return t;
+    }
+    if (this.check(TokenType.IDENTIFIER)) {
+      let t = this.current().value;
+      // Check if next token suggests this is a type (followed by identifier or [])
+      const next = this.peek();
+      if (next.type === TokenType.IDENTIFIER || next.type === TokenType.LBRACKET) {
+        this.advance();
+        if (this.check(TokenType.LBRACKET)) { this.advance(); this.expect(TokenType.RBRACKET); t += '[]'; }
+        return t;
+      }
+    }
+    if (this.check(TokenType.KEYWORD, 'void')) { this.advance(); return 'void'; }
+    return null;
+  }
+
+  parseFieldDecl(name, fieldType, isStatic, mods) {
+    const line = this.tokens[this.pos - 1].line;
+    let init = null;
+    if (this.match(TokenType.ASSIGN)) {
+      init = this.parseExpression();
+    }
+    this.match(TokenType.SEMICOLON);
+    return { type: 'FieldDeclaration', name, fieldType, initializer: init, isStatic, line };
+  }
+
+  parseConstructor(className, mods) {
+    const line = this.current().line;
+    this.advance(); // class name
+    this.expect(TokenType.LPAREN);
+    const params = this.parseParams();
+    this.expect(TokenType.RPAREN);
+    const body = this.parseBlock();
+    return { type: 'ConstructorDeclaration', name: className, params, body, line };
+  }
+
+  parseMethod(name, returnType, isStatic, mods) {
+    const line = this.tokens[this.pos - 1].line;
+    this.expect(TokenType.LPAREN);
+    const params = this.parseParams();
+    this.expect(TokenType.RPAREN);
+    const body = this.parseBlock();
+    return { type: 'MethodDeclaration', name, returnType, params, isStatic, body, line };
+  }
+
+  parseParams() {
+    const params = [];
+    if (this.check(TokenType.RPAREN)) return params;
+    do {
+      const type = this.parseType() || 'Object';
+      let name = '';
+      if (this.check(TokenType.IDENTIFIER)) name = this.advance().value;
+      params.push({ type, name });
+    } while (this.match(TokenType.COMMA));
+    return params;
+  }
+
+  parseBlock() {
+    const line = this.current().line;
+    this.expect(TokenType.LBRACE, '{');
+    const stmts = [];
+    while (!this.check(TokenType.RBRACE) && !this.check(TokenType.EOF)) {
+      const s = this.parseStatement();
+      if (s) stmts.push(s);
+    }
+    this.expect(TokenType.RBRACE, '}');
+    return { type: 'Block', statements: stmts, line };
+  }
+
+  parseStatement() {
+    const t = this.current();
+
+    if (t.type === TokenType.KEYWORD) {
+      switch (t.value) {
+        case 'if': return this.parseIf();
+        case 'for': return this.parseFor();
+        case 'while': return this.parseWhile();
+        case 'return': return this.parseReturn();
+        case 'new': return this.parseExpressionStatement();
+        case 'this': {
+          if (this.peek().type === TokenType.LPAREN) return this.parseThisConstructorCall();
+          return this.parseExpressionStatement();
+        }
+        case 'break': { const line = this.advance().line; this.match(TokenType.SEMICOLON); return { type: 'BreakStatement', line }; }
+        case 'continue': { const line = this.advance().line; this.match(TokenType.SEMICOLON); return { type: 'ContinueStatement', line }; }
+        default: this.advance(); return null;
+      }
+    }
+
+    // Variable declaration: Type name = ...
+    if ((t.type === TokenType.TYPE || t.type === TokenType.IDENTIFIER) && this.isVarDecl()) {
+      return this.parseVarDecl();
+    }
+
+    return this.parseExpressionStatement();
+  }
+
+  isVarDecl() {
+    let i = this.pos;
+    const t = this.tokens[i];
+    // Type identifier
+    if (t.type !== TokenType.TYPE && t.type !== TokenType.IDENTIFIER) return false;
+    i++;
+    // Skip []
+    if (this.tokens[i] && this.tokens[i].type === TokenType.LBRACKET) {
+      i++;
+      if (this.tokens[i] && this.tokens[i].type === TokenType.RBRACKET) i++;
+    }
+    // Must be followed by identifier
+    return this.tokens[i] && this.tokens[i].type === TokenType.IDENTIFIER &&
+      this.tokens[i + 1] && (this.tokens[i + 1].type === TokenType.ASSIGN ||
+        this.tokens[i + 1].type === TokenType.SEMICOLON || this.tokens[i + 1].type === TokenType.COMMA);
+  }
+
+  parseVarDecl() {
+    const line = this.current().line;
+    let varType = this.advance().value;
+    if (this.check(TokenType.LBRACKET)) { this.advance(); this.expect(TokenType.RBRACKET); varType += '[]'; }
+    const name = this.expect(TokenType.IDENTIFIER, 'variable name').value;
+    let init = null;
+    if (this.match(TokenType.ASSIGN)) {
+      init = this.parseExpression();
+    }
+    this.match(TokenType.SEMICOLON);
+    return { type: 'VariableDeclaration', varType, name, initializer: init, line };
+  }
+
+  parseExpressionStatement() {
+    const line = this.current().line;
+    const expr = this.parseExpression();
+    this.match(TokenType.SEMICOLON);
+    return { type: 'ExpressionStatement', expression: expr, line };
+  }
+
+  parseIf() {
+    const line = this.advance().line; // consume 'if'
+    this.expect(TokenType.LPAREN);
+    const condition = this.parseExpression();
+    this.expect(TokenType.RPAREN);
+    const then = this.check(TokenType.LBRACE) ? this.parseBlock() : this.wrapStatement(this.parseStatement());
+    let elseBlock = null;
+    if (this.check(TokenType.KEYWORD, 'else')) {
+      this.advance();
+      elseBlock = this.check(TokenType.LBRACE) ? this.parseBlock() : this.check(TokenType.KEYWORD, 'if') ? this.wrapStatement(this.parseIf()) : this.wrapStatement(this.parseStatement());
+    }
+    return { type: 'IfStatement', condition, then, elseBlock, line };
+  }
+
+  wrapStatement(s) {
+    if (!s) return { type: 'Block', statements: [], line: 0 };
+    if (s.type === 'Block') return s;
+    return { type: 'Block', statements: [s], line: s.line };
+  }
+
+  parseFor() {
+    const line = this.advance().line;
+    this.expect(TokenType.LPAREN);
+    let init = null;
+    if (!this.check(TokenType.SEMICOLON)) {
+      init = (this.check(TokenType.TYPE) || (this.check(TokenType.IDENTIFIER) && this.isVarDecl())) ? this.parseVarDecl() : this.parseExpression();
+      if (init.type !== 'VariableDeclaration') this.match(TokenType.SEMICOLON);
+    } else { this.advance(); }
+    let condition = null;
+    if (!this.check(TokenType.SEMICOLON)) condition = this.parseExpression();
+    this.expect(TokenType.SEMICOLON);
+    let update = null;
+    if (!this.check(TokenType.RPAREN)) update = this.parseExpression();
+    this.expect(TokenType.RPAREN);
+    const body = this.check(TokenType.LBRACE) ? this.parseBlock() : this.wrapStatement(this.parseStatement());
+    return { type: 'ForStatement', init, condition, update, body, line };
+  }
+
+  parseWhile() {
+    const line = this.advance().line;
+    this.expect(TokenType.LPAREN);
+    const condition = this.parseExpression();
+    this.expect(TokenType.RPAREN);
+    const body = this.check(TokenType.LBRACE) ? this.parseBlock() : this.wrapStatement(this.parseStatement());
+    return { type: 'WhileStatement', condition, body, line };
+  }
+
+  parseReturn() {
+    const line = this.advance().line;
+    let value = null;
+    if (!this.check(TokenType.SEMICOLON)) value = this.parseExpression();
+    this.match(TokenType.SEMICOLON);
+    return { type: 'ReturnStatement', value, line };
+  }
+
+  parseThisConstructorCall() {
+    const line = this.current().line;
+    this.advance(); // 'this'
+    this.expect(TokenType.LPAREN);
+    const args = this.parseArgList();
+    this.expect(TokenType.RPAREN);
+    this.match(TokenType.SEMICOLON);
+    return { type: 'ThisConstructorCall', args, line };
+  }
+
+  // ── Expression Parsing (Precedence Climbing) ──
+  parseExpression() { return this.parseAssignment(); }
+
+  parseAssignment() {
+    const expr = this.parseOr();
+    if (this.check(TokenType.ASSIGN) || this.check(TokenType.PLUS_ASSIGN) ||
+        this.check(TokenType.MINUS_ASSIGN) || this.check(TokenType.STAR_ASSIGN) ||
+        this.check(TokenType.SLASH_ASSIGN)) {
+      const op = this.advance();
+      const value = this.parseAssignment();
+      return { type: 'Assignment', target: expr, operator: op.value, value, line: op.line };
+    }
+    return expr;
+  }
+
+  parseOr() {
+    let left = this.parseAnd();
+    while (this.check(TokenType.OR)) {
+      const op = this.advance();
+      left = { type: 'BinaryExpression', left, operator: '||', right: this.parseAnd(), line: op.line };
+    }
+    return left;
+  }
+
+  parseAnd() {
+    let left = this.parseEquality();
+    while (this.check(TokenType.AND)) {
+      const op = this.advance();
+      left = { type: 'BinaryExpression', left, operator: '&&', right: this.parseEquality(), line: op.line };
+    }
+    return left;
+  }
+
+  parseEquality() {
+    let left = this.parseComparison();
+    while (this.check(TokenType.EQUALS) || this.check(TokenType.NOT_EQUALS)) {
+      const op = this.advance();
+      left = { type: 'BinaryExpression', left, operator: op.value, right: this.parseComparison(), line: op.line };
+    }
+    return left;
+  }
+
+  parseComparison() {
+    let left = this.parseAddSub();
+    while (this.check(TokenType.LESS) || this.check(TokenType.GREATER) ||
+           this.check(TokenType.LESS_EQUAL) || this.check(TokenType.GREATER_EQUAL)) {
+      const op = this.advance();
+      left = { type: 'BinaryExpression', left, operator: op.value, right: this.parseAddSub(), line: op.line };
+    }
+    return left;
+  }
+
+  parseAddSub() {
+    let left = this.parseMulDiv();
+    while (this.check(TokenType.PLUS) || this.check(TokenType.MINUS)) {
+      const op = this.advance();
+      left = { type: 'BinaryExpression', left, operator: op.value, right: this.parseMulDiv(), line: op.line };
+    }
+    return left;
+  }
+
+  parseMulDiv() {
+    let left = this.parseUnary();
+    while (this.check(TokenType.STAR) || this.check(TokenType.SLASH) || this.check(TokenType.PERCENT)) {
+      const op = this.advance();
+      left = { type: 'BinaryExpression', left, operator: op.value, right: this.parseUnary(), line: op.line };
+    }
+    return left;
+  }
+
+  parseUnary() {
+    if (this.check(TokenType.MINUS) || this.check(TokenType.NOT)) {
+      const op = this.advance();
+      return { type: 'UnaryExpression', operator: op.value, operand: this.parseUnary(), prefix: true, line: op.line };
+    }
+    if (this.check(TokenType.INCREMENT) || this.check(TokenType.DECREMENT)) {
+      const op = this.advance();
+      return { type: 'UnaryExpression', operator: op.value, operand: this.parsePostfix(), prefix: true, line: op.line };
+    }
+    // Cast expression: (Type) expr
+    if (this.check(TokenType.LPAREN) && this.peek().type === TokenType.TYPE && this.peek(2).type === TokenType.RPAREN) {
+      this.advance(); this.advance(); this.advance();
+      return this.parseUnary();
+    }
+    return this.parsePostfix();
+  }
+
+  parsePostfix() {
+    let expr = this.parsePrimary();
+
+    while (true) {
+      if (this.check(TokenType.DOT)) {
+        this.advance();
+        const name = this.expect(TokenType.IDENTIFIER, 'field/method name').value;
+        if (this.check(TokenType.LPAREN)) {
+          this.advance();
+          const args = this.parseArgList();
+          this.expect(TokenType.RPAREN);
+          expr = { type: 'MethodCall', object: expr, method: name, args, line: expr.line };
+        } else {
+          expr = { type: 'FieldAccess', object: expr, field: name, line: expr.line };
+        }
+      } else if (this.check(TokenType.LBRACKET)) {
+        this.advance();
+        const index = this.parseExpression();
+        this.expect(TokenType.RBRACKET);
+        expr = { type: 'ArrayAccess', array: expr, index, line: expr.line };
+      } else if (this.check(TokenType.INCREMENT) || this.check(TokenType.DECREMENT)) {
+        const op = this.advance();
+        expr = { type: 'UnaryExpression', operator: op.value, operand: expr, prefix: false, line: op.line };
+      } else {
+        break;
+      }
+    }
+    return expr;
+  }
+
+  parsePrimary() {
+    const t = this.current();
+
+    if (t.type === TokenType.NUMBER) { this.advance(); return { type: 'Literal', value: t.value, litType: Number.isInteger(t.value) ? 'int' : 'double', line: t.line }; }
+    if (t.type === TokenType.STRING) { this.advance(); return { type: 'Literal', value: t.value, litType: 'String', line: t.line }; }
+    if (t.type === TokenType.CHAR) { this.advance(); return { type: 'Literal', value: t.value, litType: 'char', line: t.line }; }
+    if (t.type === TokenType.BOOLEAN) { this.advance(); return { type: 'Literal', value: t.value, litType: 'boolean', line: t.line }; }
+    if (t.type === TokenType.NULL) { this.advance(); return { type: 'Literal', value: null, litType: 'null', line: t.line }; }
+
+    if (t.type === TokenType.KEYWORD && t.value === 'this') {
+      this.advance();
+      return { type: 'ThisExpression', line: t.line };
+    }
+
+    if (t.type === TokenType.KEYWORD && t.value === 'new') {
+      return this.parseNew();
+    }
+
+    if (t.type === TokenType.IDENTIFIER) {
+      this.advance();
+      // Function call
+      if (this.check(TokenType.LPAREN)) {
+        this.advance();
+        const args = this.parseArgList();
+        this.expect(TokenType.RPAREN);
+        return { type: 'MethodCall', object: null, method: t.value, args, line: t.line };
+      }
+      return { type: 'Identifier', name: t.value, line: t.line };
+    }
+
+    if (t.type === TokenType.LPAREN) {
+      this.advance();
+      const expr = this.parseExpression();
+      this.expect(TokenType.RPAREN);
+      return expr;
+    }
+
+    // Fallback
+    this.advance();
+    return { type: 'Literal', value: 0, litType: 'int', line: t.line };
+  }
+
+  parseNew() {
+    const line = this.advance().line; // consume 'new'
+
+    // Handle both TYPE (int, String, etc.) and IDENTIFIER (ClassName)
+    let className;
+    if (this.check(TokenType.TYPE)) {
+      className = this.advance().value;
+    } else {
+      className = this.expect(TokenType.IDENTIFIER, 'class name').value;
+    }
+
+    // Array creation: new int[5] or new String[5]
+    if (this.check(TokenType.LBRACKET)) {
+      this.advance();
+      const size = this.parseExpression();
+      this.expect(TokenType.RBRACKET);
+      return { type: 'ArrayCreation', elementType: className, size, line };
+    }
+
+    // Object creation: new ClassName(args)
+    this.expect(TokenType.LPAREN);
+    const args = this.parseArgList();
+    this.expect(TokenType.RPAREN);
+    return { type: 'ObjectCreation', className, args, line };
+  }
+
+  // Also handle new Type[size] where Type is a keyword type
+  parseArgList() {
+    const args = [];
+    if (this.check(TokenType.RPAREN)) return args;
+    do {
+      args.push(this.parseExpression());
+    } while (this.match(TokenType.COMMA));
+    return args;
+  }
+}
+
+// ═══════════════════════════════════════
+// JRE Visualizer — Environment (Stack Frames & Scoping)
+// ═══════════════════════════════════════
+
+class StackFrame {
+  constructor(methodName, className, isStatic = false, objectRef = null) {
+    this.methodName = methodName;
+    this.className = className;
+    this.isStatic = isStatic;
+    this.objectRef = objectRef; // heap ID of 'this'
+    this.locals = new Map(); // name -> { type, value }
+    this.id = StackFrame._nextId++;
+  }
+
+  setLocal(name, type, value) {
+    this.locals.set(name, { type, value });
+  }
+
+  getLocal(name) {
+    return this.locals.get(name);
+  }
+
+  hasLocal(name) {
+    return this.locals.has(name);
+  }
+
+  toSnapshot() {
+    const vars = {};
+    for (const [name, info] of this.locals) {
+      vars[name] = { type: info.type, value: info.value };
+    }
+    return {
+      id: this.id,
+      methodName: this.methodName,
+      className: this.className,
+      isStatic: this.isStatic,
+      objectRef: this.objectRef,
+      variables: vars,
+    };
+  }
+}
+
+StackFrame._nextId = 0;
+
+class CallStack {
+  constructor() {
+    this.frames = [];
+  }
+
+  push(frame) {
+    this.frames.push(frame);
+  }
+
+  pop() {
+    return this.frames.pop();
+  }
+
+  peek() {
+    return this.frames[this.frames.length - 1];
+  }
+
+  isEmpty() {
+    return this.frames.length === 0;
+  }
+
+  size() {
+    return this.frames.length;
+  }
+
+  toSnapshot() {
+    return this.frames.map(f => f.toSnapshot());
+  }
+}
+
+// ═══════════════════════════════════════
+// JRE Visualizer — Heap Manager
+// ═══════════════════════════════════════
+
+class HeapObject {
+  constructor(id, className, fields = {}) {
+    this.id = id;
+    this.className = className;
+    this.fields = fields; // name -> { type, value }
+    this.gcEligible = false;
+  }
+
+  setField(name, type, value) {
+    this.fields[name] = { type, value };
+  }
+
+  getField(name) {
+    return this.fields[name];
+  }
+
+  toSnapshot() {
+    const fields = {};
+    for (const [name, info] of Object.entries(this.fields)) {
+      fields[name] = { type: info.type, value: info.value };
+    }
+    return { id: this.id, className: this.className, fields, gcEligible: this.gcEligible, kind: 'object' };
+  }
+}
+
+class HeapArray {
+  constructor(id, elementType, elements = []) {
+    this.id = id;
+    this.elementType = elementType;
+    this.elements = elements;
+    this.gcEligible = false;
+  }
+
+  get(index) { return this.elements[index]; }
+  set(index, value) { this.elements[index] = value; }
+  length() { return this.elements.length; }
+
+  toSnapshot() {
+    return { id: this.id, elementType: this.elementType, elements: [...this.elements], gcEligible: this.gcEligible, kind: 'array' };
+  }
+}
+
+class HeapManager {
+  constructor() {
+    this.objects = new Map(); // id -> HeapObject | HeapArray
+    this.stringPool = new Map(); // literal -> heap id
+    this.nextId = 1;
+  }
+
+  allocateObject(className, fields = {}) {
+    const id = `obj_${this.nextId++}`;
+    const obj = new HeapObject(id, className, fields);
+    this.objects.set(id, obj);
+    return id;
+  }
+
+  allocateArray(elementType, size, defaultValue = null) {
+    const id = `arr_${this.nextId++}`;
+    const def = defaultValue !== null ? defaultValue : this.getDefault(elementType);
+    const elements = new Array(size).fill(def);
+    const arr = new HeapArray(id, elementType, elements);
+    this.objects.set(id, arr);
+    return id;
+  }
+
+  internString(value) {
+    if (this.stringPool.has(value)) {
+      return this.stringPool.get(value);
+    }
+    const id = `str_${this.nextId++}`;
+    const obj = new HeapObject(id, 'String', { value: { type: 'String', value } });
+    this.objects.set(id, obj);
+    this.stringPool.set(value, id);
+    return id;
+  }
+
+  allocateString(value) {
+    // new String() always creates new object (not pooled)
+    const id = `str_${this.nextId++}`;
+    const obj = new HeapObject(id, 'String', { value: { type: 'String', value } });
+    this.objects.set(id, obj);
+    return id;
+  }
+
+  get(id) {
+    return this.objects.get(id);
+  }
+
+  getDefault(type) {
+    switch (type) {
+      case 'int': case 'short': case 'byte': case 'long': return 0;
+      case 'double': case 'float': return 0.0;
+      case 'boolean': return false;
+      case 'char': return '\0';
+      default: return null;
+    }
+  }
+
+  markGCEligible(id) {
+    const obj = this.objects.get(id);
+    if (obj) obj.gcEligible = true;
+  }
+
+  // Check for objects not referenced from stack or other heap objects
+  runGC(referencedIds) {
+    for (const [id, obj] of this.objects) {
+      if (!referencedIds.has(id) && !this.isPooled(id)) {
+        obj.gcEligible = true;
+      }
+    }
+  }
+
+  isPooled(id) {
+    for (const pid of this.stringPool.values()) {
+      if (pid === id) return true;
+    }
+    return false;
+  }
+
+  toSnapshot() {
+    const objects = [];
+    const arrays = [];
+    const pool = {};
+
+    for (const [id, obj] of this.objects) {
+      if (obj instanceof HeapArray) {
+        arrays.push(obj.toSnapshot());
+      } else {
+        objects.push(obj.toSnapshot());
+      }
+    }
+
+    for (const [literal, id] of this.stringPool) {
+      pool[literal] = id;
+    }
+
+    return { objects, arrays, stringPool: pool };
+  }
+}
+
+// ═══════════════════════════════════════
+// JRE Visualizer — Interpreter (Execution Engine)
+// ═══════════════════════════════════════
+
+
+
+const MAX_STEPS = 10000;
+
+class ReturnSignal {
+  constructor(value) { this.value = value; }
+}
+class BreakSignal {}
+class ContinueSignal {}
+
+class Interpreter {
+  constructor() {
+    this.callStack = new CallStack();
+    this.heap = new HeapManager();
+    this.metaspace = new Map(); // className -> { staticFields, methods, loaded }
+    this.consoleOutput = [];
+    this.snapshots = [];
+    this.ast = null;
+    this.stepCount = 0;
+  }
+
+  run(ast) {
+    this.ast = ast;
+    this.callStack = new CallStack();
+    this.heap = new HeapManager();
+    this.metaspace = new Map();
+    this.consoleOutput = [];
+    this.snapshots = [];
+    this.stepCount = 0;
+    StackFrame._nextId = 0;
+
+    // Load all classes into metaspace
+    for (const cls of ast.classes) {
+      this.loadClass(cls);
+    }
+
+    // Take initial snapshot
+    this.snapshot(ast.classes[0]?.line || 1);
+
+    // Find main method
+    let mainClass = null, mainMethod = null;
+    for (const cls of ast.classes) {
+      for (const m of cls.methods) {
+        if (m.name === 'main' && m.isStatic) {
+          mainClass = cls; mainMethod = m; break;
+        }
+      }
+      if (mainMethod) break;
+    }
+
+    if (!mainMethod) {
+      this.consoleOutput.push('Error: No main method found');
+      this.snapshot(1);
+      return this.snapshots;
+    }
+
+    // Push main frame
+    const frame = new StackFrame('main(String[] args)', mainClass.name, true);
+    this.callStack.push(frame);
+    this.snapshot(mainMethod.line);
+
+    // Execute main body
+    try {
+      this.executeBlock(mainMethod.body, mainClass);
+    } catch (e) {
+      if (!(e instanceof ReturnSignal)) {
+        this.consoleOutput.push(`Runtime Error: ${e.message}`);
+        this.snapshot(mainMethod.line);
+      }
+    }
+
+    // Pop main
+    this.callStack.pop();
+    this.runGC();
+    this.snapshot(mainMethod.body.statements.length > 0 ?
+      mainMethod.body.statements[mainMethod.body.statements.length - 1].line :
+      mainMethod.line);
+
+    return this.snapshots;
+  }
+
+  loadClass(cls) {
+    const meta = {
+      name: cls.name,
+      staticFields: {},
+      methods: [],
+      constructors: cls.constructors || [],
+      fieldDefs: cls.fields || [],
+      methodDefs: cls.methods || [],
+      loaded: true,
+    };
+
+    // Register static fields
+    for (const f of cls.fields) {
+      if (f.isStatic) {
+        meta.staticFields[f.name] = {
+          type: f.fieldType,
+          value: f.initializer ? this.evalExpression(f.initializer, cls) : this.getDefault(f.fieldType)
+        };
+      }
+    }
+
+    // Register method signatures
+    for (const m of cls.methods) {
+      meta.methods.push({
+        name: m.name,
+        returnType: m.returnType,
+        params: m.params.map(p => `${p.type} ${p.name}`).join(', '),
+        isStatic: m.isStatic,
+      });
+    }
+
+    this.metaspace.set(cls.name, meta);
+  }
+
+  snapshot(line) {
+    if (this.stepCount >= MAX_STEPS) return;
+    this.stepCount++;
+
+    // Collect all referenced heap IDs from stack
+    const refs = this.collectReferences();
+
+    this.snapshots.push({
+      line,
+      stack: JSON.parse(JSON.stringify(this.callStack.toSnapshot())),
+      heap: JSON.parse(JSON.stringify(this.heap.toSnapshot())),
+      metaspace: JSON.parse(JSON.stringify(this.getMetaspaceSnapshot())),
+      console: [...this.consoleOutput],
+      references: JSON.parse(JSON.stringify(refs)),
+    });
+  }
+
+  collectReferences() {
+    const refs = [];
+    for (const frame of this.callStack.frames) {
+      for (const [varName, info] of frame.locals) {
+        if (typeof info.value === 'string' && (info.value.startsWith('obj_') || info.value.startsWith('arr_') || info.value.startsWith('str_'))) {
+          refs.push({
+            fromFrame: frame.id,
+            fromVar: varName,
+            toHeapId: info.value,
+            type: info.value.startsWith('str_') ? 'string' : info.value.startsWith('arr_') ? 'array' : 'object'
+          });
+        }
+      }
+    }
+    return refs;
+  }
+
+  getMetaspaceSnapshot() {
+    const result = {};
+    for (const [name, meta] of this.metaspace) {
+      result[name] = {
+        name: meta.name,
+        staticFields: { ...meta.staticFields },
+        methods: [...meta.methods],
+        loaded: meta.loaded,
+      };
+    }
+    return result;
+  }
+
+  getDefault(type) {
+    switch (type) {
+      case 'int': case 'short': case 'byte': case 'long': return 0;
+      case 'double': case 'float': return 0.0;
+      case 'boolean': return false;
+      case 'char': return '\0';
+      case 'String': return null;
+      default: return null;
+    }
+  }
+
+  // ── Execute Statements ──
+
+  executeBlock(block, cls) {
+    if (!block || !block.statements) return;
+    for (const stmt of block.statements) {
+      if (this.stepCount >= MAX_STEPS) return;
+      const result = this.executeStatement(stmt, cls);
+      if (result instanceof ReturnSignal || result instanceof BreakSignal || result instanceof ContinueSignal) {
+        return result;
+      }
+    }
+  }
+
+  executeStatement(stmt, cls) {
+    if (this.stepCount >= MAX_STEPS) return;
+    if (!stmt) return;
+
+    switch (stmt.type) {
+      case 'VariableDeclaration': return this.execVarDecl(stmt, cls);
+      case 'ExpressionStatement': return this.execExprStmt(stmt, cls);
+      case 'IfStatement': return this.execIf(stmt, cls);
+      case 'ForStatement': return this.execFor(stmt, cls);
+      case 'WhileStatement': return this.execWhile(stmt, cls);
+      case 'ReturnStatement': return this.execReturn(stmt, cls);
+      case 'ThisConstructorCall': return this.execThisConstructorCall(stmt, cls);
+      case 'BreakStatement': this.snapshot(stmt.line); return new BreakSignal();
+      case 'ContinueStatement': this.snapshot(stmt.line); return new ContinueSignal();
+      case 'Block': return this.executeBlock(stmt, cls);
+      default: return null;
+    }
+  }
+
+  execVarDecl(stmt, cls) {
+    const frame = this.callStack.peek();
+    let value = stmt.initializer ? this.evalExpression(stmt.initializer, cls) : this.getDefault(stmt.varType);
+    frame.setLocal(stmt.name, stmt.varType, value);
+    this.snapshot(stmt.line);
+  }
+
+  execExprStmt(stmt, cls) {
+    this.evalExpression(stmt.expression, cls);
+    this.snapshot(stmt.line);
+  }
+
+  execIf(stmt, cls) {
+    const cond = this.evalExpression(stmt.condition, cls);
+    this.snapshot(stmt.line);
+    if (cond) {
+      return this.executeBlock(stmt.then, cls);
+    } else if (stmt.elseBlock) {
+      return this.executeBlock(stmt.elseBlock, cls);
+    }
+  }
+
+  execFor(stmt, cls) {
+    if (stmt.init) {
+      if (stmt.init.type === 'VariableDeclaration') {
+        this.execVarDecl(stmt.init, cls);
+      } else {
+        this.evalExpression(stmt.init, cls);
+        this.snapshot(stmt.init.line || stmt.line);
+      }
+    }
+
+    let iterations = 0;
+    while (iterations < 1000) {
+      if (this.stepCount >= MAX_STEPS) return;
+      if (stmt.condition) {
+        const cond = this.evalExpression(stmt.condition, cls);
+        this.snapshot(stmt.line);
+        if (!cond) break;
+      }
+
+      const result = this.executeBlock(stmt.body, cls);
+      if (result instanceof ReturnSignal) return result;
+      if (result instanceof BreakSignal) break;
+
+      if (stmt.update) {
+        this.evalExpression(stmt.update, cls);
+      }
+      iterations++;
+    }
+  }
+
+  execWhile(stmt, cls) {
+    let iterations = 0;
+    while (iterations < 1000) {
+      if (this.stepCount >= MAX_STEPS) return;
+      const cond = this.evalExpression(stmt.condition, cls);
+      this.snapshot(stmt.line);
+      if (!cond) break;
+
+      const result = this.executeBlock(stmt.body, cls);
+      if (result instanceof ReturnSignal) return result;
+      if (result instanceof BreakSignal) break;
+      iterations++;
+    }
+  }
+
+  execReturn(stmt, cls) {
+    const value = stmt.value ? this.evalExpression(stmt.value, cls) : null;
+    this.snapshot(stmt.line);
+    throw new ReturnSignal(value);
+  }
+
+  execThisConstructorCall(stmt, cls) {
+    const frame = this.callStack.peek();
+    const objId = frame.objectRef;
+    const classDef = this.findClass(frame.className);
+    if (!classDef) return;
+
+    const args = stmt.args.map(a => this.evalExpression(a, cls));
+    const ctor = this.findConstructor(classDef, args.length);
+    if (!ctor) return;
+
+    this.snapshot(stmt.line);
+    const newFrame = new StackFrame(`${frame.className}(${ctor.params.map(p => p.type).join(',')})`, frame.className, false, objId);
+    for (let i = 0; i < ctor.params.length; i++) {
+      newFrame.setLocal(ctor.params[i].name, ctor.params[i].type, args[i] ?? null);
+    }
+    this.callStack.push(newFrame);
+    this.snapshot(ctor.line);
+
+    try {
+      this.executeBlock(ctor.body, classDef);
+    } catch (e) {
+      if (!(e instanceof ReturnSignal)) throw e;
+    }
+    this.callStack.pop();
+  }
+
+  // ── Evaluate Expressions ──
+
+  evalExpression(expr, cls) {
+    if (!expr) return null;
+
+    switch (expr.type) {
+      case 'Literal': return this.evalLiteral(expr);
+      case 'Identifier': return this.evalIdentifier(expr, cls);
+      case 'BinaryExpression': return this.evalBinary(expr, cls);
+      case 'UnaryExpression': return this.evalUnary(expr, cls);
+      case 'Assignment': return this.evalAssignment(expr, cls);
+      case 'MethodCall': return this.evalMethodCall(expr, cls);
+      case 'ObjectCreation': return this.evalObjectCreation(expr, cls);
+      case 'ArrayCreation': return this.evalArrayCreation(expr, cls);
+      case 'ArrayAccess': return this.evalArrayAccess(expr, cls);
+      case 'FieldAccess': return this.evalFieldAccess(expr, cls);
+      case 'ThisExpression': return this.callStack.peek()?.objectRef || null;
+      default: return null;
+    }
+  }
+
+  evalLiteral(expr) {
+    if (expr.litType === 'String') {
+      return this.heap.internString(expr.value);
+    }
+    return expr.value;
+  }
+
+  evalIdentifier(expr, cls) {
+    const frame = this.callStack.peek();
+    if (frame && frame.hasLocal(expr.name)) {
+      return frame.getLocal(expr.name).value;
+    }
+    // Check instance fields via this
+    if (frame && frame.objectRef) {
+      const obj = this.heap.get(frame.objectRef);
+      if (obj && obj.fields[expr.name] !== undefined) {
+        return obj.fields[expr.name].value;
+      }
+    }
+    // Check static fields
+    for (const [_, meta] of this.metaspace) {
+      if (meta.staticFields[expr.name] !== undefined) {
+        return meta.staticFields[expr.name].value;
+      }
+    }
+    return null;
+  }
+
+  evalBinary(expr, cls) {
+    let left = this.evalExpression(expr.left, cls);
+    let right = this.evalExpression(expr.right, cls);
+
+    // Resolve string values for comparison
+    left = this.resolveStringValue(left);
+    right = this.resolveStringValue(right);
+
+    switch (expr.operator) {
+      case '+':
+        if (typeof left === 'string' || typeof right === 'string') {
+          return this.heap.internString(String(this.displayValue(left)) + String(this.displayValue(right)));
+        }
+        return left + right;
+      case '-': return left - right;
+      case '*': return left * right;
+      case '/': return right !== 0 ? (Number.isInteger(left) && Number.isInteger(right) ? Math.floor(left / right) : left / right) : 0;
+      case '%': return left % right;
+      case '==': return left === right;
+      case '!=': return left !== right;
+      case '<': return left < right;
+      case '>': return left > right;
+      case '<=': return left <= right;
+      case '>=': return left >= right;
+      case '&&': return left && right;
+      case '||': return left || right;
+      default: return null;
+    }
+  }
+
+  resolveStringValue(val) {
+    if (typeof val === 'string' && val.startsWith('str_')) {
+      const obj = this.heap.get(val);
+      if (obj && obj.fields.value) return obj.fields.value.value;
+    }
+    return val;
+  }
+
+  displayValue(val) {
+    if (val === null || val === undefined) return 'null';
+    if (typeof val === 'string' && (val.startsWith('obj_') || val.startsWith('arr_') || val.startsWith('str_'))) {
+      const obj = this.heap.get(val);
+      if (!obj) return 'null';
+      if (obj.className === 'String' && obj.fields.value) return obj.fields.value.value;
+      if (obj.elements) return `[${obj.elements.join(', ')}]`;
+      return `${obj.className}@${val.split('_')[1]}`;
+    }
+    return val;
+  }
+
+  evalUnary(expr, cls) {
+    if (expr.prefix) {
+      switch (expr.operator) {
+        case '-': return -this.evalExpression(expr.operand, cls);
+        case '!': return !this.evalExpression(expr.operand, cls);
+        case '++': {
+          const val = this.evalExpression(expr.operand, cls) + 1;
+          this.assignTo(expr.operand, val, cls);
+          return val;
+        }
+        case '--': {
+          const val = this.evalExpression(expr.operand, cls) - 1;
+          this.assignTo(expr.operand, val, cls);
+          return val;
+        }
+      }
+    } else {
+      const val = this.evalExpression(expr.operand, cls);
+      switch (expr.operator) {
+        case '++': this.assignTo(expr.operand, val + 1, cls); return val;
+        case '--': this.assignTo(expr.operand, val - 1, cls); return val;
+      }
+    }
+    return null;
+  }
+
+  evalAssignment(expr, cls) {
+    let value = this.evalExpression(expr.value, cls);
+    if (expr.operator !== '=') {
+      const current = this.evalExpression(expr.target, cls);
+      switch (expr.operator) {
+        case '+=':
+          if (typeof this.resolveStringValue(current) === 'string' || typeof this.resolveStringValue(value) === 'string') {
+            value = this.heap.internString(String(this.displayValue(current)) + String(this.displayValue(value)));
+          } else { value = current + value; }
+          break;
+        case '-=': value = current - value; break;
+        case '*=': value = current * value; break;
+        case '/=': value = current / value; break;
+      }
+    }
+    this.assignTo(expr.target, value, cls);
+    return value;
+  }
+
+  assignTo(target, value, cls) {
+    const frame = this.callStack.peek();
+
+    if (target.type === 'Identifier') {
+      if (frame && frame.hasLocal(target.name)) {
+        const info = frame.getLocal(target.name);
+        frame.setLocal(target.name, info.type, value);
+        return;
+      }
+      // Instance field
+      if (frame && frame.objectRef) {
+        const obj = this.heap.get(frame.objectRef);
+        if (obj && obj.fields[target.name] !== undefined) {
+          obj.fields[target.name].value = value;
+          return;
+        }
+      }
+      // Static field
+      for (const [_, meta] of this.metaspace) {
+        if (meta.staticFields[target.name] !== undefined) {
+          meta.staticFields[target.name].value = value;
+          return;
+        }
+      }
+      // New local
+      if (frame) frame.setLocal(target.name, 'var', value);
+    } else if (target.type === 'FieldAccess') {
+      const objRef = this.evalExpression(target.object, cls);
+      if (objRef && typeof objRef === 'string') {
+        const obj = this.heap.get(objRef);
+        if (obj) {
+          if (obj.fields[target.field]) {
+            obj.fields[target.field].value = value;
+          } else {
+            obj.setField(target.field, 'var', value);
+          }
+        }
+      }
+    } else if (target.type === 'ArrayAccess') {
+      const arrRef = this.evalExpression(target.array, cls);
+      const index = this.evalExpression(target.index, cls);
+      if (arrRef && typeof arrRef === 'string') {
+        const arr = this.heap.get(arrRef);
+        if (arr && arr.elements) arr.elements[index] = value;
+      }
+    }
+  }
+
+  evalMethodCall(expr, cls) {
+    // System.out.println
+    if (expr.object && expr.object.type === 'FieldAccess' &&
+        expr.object.object?.type === 'Identifier' && expr.object.object.name === 'System' &&
+        expr.object.field === 'out' && (expr.method === 'println' || expr.method === 'print')) {
+      const args = expr.args.map(a => this.evalExpression(a, cls));
+      const output = args.map(a => this.displayValue(a)).join('');
+      if (expr.method === 'println') this.consoleOutput.push(output);
+      else this.consoleOutput.push(output);
+      return null;
+    }
+
+    // .length on array
+    if (expr.method === 'length' && expr.object) {
+      const obj = this.evalExpression(expr.object, cls);
+      if (typeof obj === 'string') {
+        const heapObj = this.heap.get(obj);
+        if (heapObj && heapObj.elements) return heapObj.elements.length;
+      }
+    }
+
+    // .length() on string
+    if (expr.method === 'length' && expr.object) {
+      const obj = this.evalExpression(expr.object, cls);
+      const sv = this.resolveStringValue(obj);
+      if (typeof sv === 'string') return sv.length;
+    }
+
+    // .equals() on string
+    if (expr.method === 'equals' && expr.object) {
+      const obj = this.evalExpression(expr.object, cls);
+      const arg = this.evalExpression(expr.args[0], cls);
+      return this.resolveStringValue(obj) === this.resolveStringValue(arg);
+    }
+
+    // .toString()
+    if (expr.method === 'toString' && expr.object) {
+      const obj = this.evalExpression(expr.object, cls);
+      return this.heap.internString(String(this.displayValue(obj)));
+    }
+
+    // Instance method call
+    if (expr.object) {
+      const objRef = this.evalExpression(expr.object, cls);
+      if (typeof objRef === 'string') {
+        const heapObj = this.heap.get(objRef);
+        if (heapObj) {
+          const classDef = this.findClass(heapObj.className);
+          if (classDef) {
+            const method = classDef.methods.find(m => m.name === expr.method && !m.isStatic);
+            if (method) {
+              return this.callMethod(method, classDef, expr.args.map(a => this.evalExpression(a, cls)), objRef, expr.line);
+            }
+          }
+        }
+      }
+      // Static method call: ClassName.method()
+      if (expr.object.type === 'Identifier') {
+        const classDef = this.findClass(expr.object.name);
+        if (classDef) {
+          const method = classDef.methods.find(m => m.name === expr.method && m.isStatic);
+          if (method) {
+            return this.callMethod(method, classDef, expr.args.map(a => this.evalExpression(a, cls)), null, expr.line);
+          }
+        }
+      }
+      return null;
+    }
+
+    // Unqualified method call - look in current class
+    const args = expr.args.map(a => this.evalExpression(a, cls));
+    const frame = this.callStack.peek();
+
+    // Search in current class
+    if (cls) {
+      const method = cls.methods.find(m => m.name === expr.method);
+      if (method) {
+        return this.callMethod(method, cls, args, method.isStatic ? null : frame?.objectRef, expr.line);
+      }
+    }
+
+    // Search all classes
+    for (const c of this.ast.classes) {
+      const method = c.methods.find(m => m.name === expr.method);
+      if (method) {
+        return this.callMethod(method, c, args, method.isStatic ? null : frame?.objectRef, expr.line);
+      }
+    }
+
+    return null;
+  }
+
+  callMethod(method, cls, args, objRef, callLine) {
+    const paramStr = method.params.map(p => p.type).join(', ');
+    const frameName = `${method.name}(${paramStr || ''})`;
+    const frame = new StackFrame(frameName, cls.name, method.isStatic, objRef);
+
+    for (let i = 0; i < method.params.length; i++) {
+      frame.setLocal(method.params[i].name, method.params[i].type, args[i] ?? null);
+    }
+
+    this.callStack.push(frame);
+    this.snapshot(method.line);
+
+    let returnValue = null;
+    try {
+      this.executeBlock(method.body, cls);
+    } catch (e) {
+      if (e instanceof ReturnSignal) {
+        returnValue = e.value;
+      } else throw e;
+    }
+
+    this.callStack.pop();
+    this.snapshot(callLine);
+    return returnValue;
+  }
+
+  evalObjectCreation(expr, cls) {
+    const classDef = this.findClass(expr.className);
+    if (!classDef) {
+      // Unknown class - just create a basic object
+      const id = this.heap.allocateObject(expr.className);
+      this.snapshot(expr.line);
+      return id;
+    }
+
+    // Allocate object on heap with instance fields
+    const fields = {};
+    for (const f of classDef.fields) {
+      if (!f.isStatic) {
+        fields[f.name] = {
+          type: f.fieldType,
+          value: f.initializer ? this.evalExpression(f.initializer, cls) : this.getDefault(f.fieldType)
+        };
+      }
+    }
+    const objId = this.heap.allocateObject(expr.className, fields);
+
+    // Call constructor if exists
+    const args = expr.args.map(a => this.evalExpression(a, cls));
+    const ctor = this.findConstructor(classDef, args.length);
+
+    if (ctor) {
+      const paramStr = ctor.params.map(p => p.type).join(', ');
+      const frame = new StackFrame(`${expr.className}(${paramStr})`, expr.className, false, objId);
+      for (let i = 0; i < ctor.params.length; i++) {
+        frame.setLocal(ctor.params[i].name, ctor.params[i].type, args[i] ?? null);
+      }
+      this.callStack.push(frame);
+      this.snapshot(ctor.line);
+
+      try {
+        this.executeBlock(ctor.body, classDef);
+      } catch (e) {
+        if (!(e instanceof ReturnSignal)) throw e;
+      }
+
+      this.callStack.pop();
+    }
+
+    this.snapshot(expr.line);
+    return objId;
+  }
+
+  evalArrayCreation(expr, cls) {
+    const size = this.evalExpression(expr.size, cls);
+    const id = this.heap.allocateArray(expr.elementType, size);
+    this.snapshot(expr.line);
+    return id;
+  }
+
+  evalArrayAccess(expr, cls) {
+    const arrRef = this.evalExpression(expr.array, cls);
+    const index = this.evalExpression(expr.index, cls);
+    if (typeof arrRef === 'string') {
+      const arr = this.heap.get(arrRef);
+      if (arr && arr.elements) return arr.elements[index] ?? null;
+    }
+    return null;
+  }
+
+  evalFieldAccess(expr, cls) {
+    // array.length
+    if (expr.field === 'length' && expr.object) {
+      const objRef = this.evalExpression(expr.object, cls);
+      if (typeof objRef === 'string') {
+        const arr = this.heap.get(objRef);
+        if (arr && arr.elements) return arr.elements.length;
+      }
+    }
+
+    const objRef = this.evalExpression(expr.object, cls);
+    if (typeof objRef === 'string') {
+      const obj = this.heap.get(objRef);
+      if (obj && obj.fields[expr.field]) return obj.fields[expr.field].value;
+    }
+
+    // Could be a static reference: ClassName.field
+    if (expr.object.type === 'Identifier') {
+      const meta = this.metaspace.get(expr.object.name);
+      if (meta && meta.staticFields[expr.field] !== undefined) {
+        return meta.staticFields[expr.field].value;
+      }
+    }
+
+    return null;
+  }
+
+  findClass(name) {
+    if (!this.ast) return null;
+    return this.ast.classes.find(c => c.name === name) || null;
+  }
+
+  findConstructor(classDef, argCount) {
+    if (!classDef.constructors || classDef.constructors.length === 0) return null;
+    return classDef.constructors.find(c => c.params.length === argCount) ||
+           classDef.constructors[0];
+  }
+
+  runGC() {
+    const referencedIds = new Set();
+    for (const frame of this.callStack.frames) {
+      for (const [_, info] of frame.locals) {
+        if (typeof info.value === 'string' && (info.value.startsWith('obj_') || info.value.startsWith('arr_') || info.value.startsWith('str_'))) {
+          referencedIds.add(info.value);
+        }
+      }
+    }
+    // Also check heap object fields for references
+    for (const [id, obj] of this.heap.objects) {
+      if (referencedIds.has(id) && obj.fields) {
+        for (const [_, f] of Object.entries(obj.fields)) {
+          if (typeof f.value === 'string' && (f.value.startsWith('obj_') || f.value.startsWith('arr_') || f.value.startsWith('str_'))) {
+            referencedIds.add(f.value);
+          }
+        }
+      }
+    }
+    this.heap.runGC(referencedIds);
+  }
+}
+
+// ═══════════════════════════════════════
+// JRE Visualizer — State Manager
+// ═══════════════════════════════════════
+
+class StateManager {
+  constructor() {
+    this.snapshots = [];
+    this.currentStep = -1;
+  }
+
+  load(snapshots) {
+    this.snapshots = snapshots;
+    this.currentStep = 0;
+  }
+
+  getCurrentSnapshot() {
+    if (this.currentStep < 0 || this.currentStep >= this.snapshots.length) return null;
+    return this.snapshots[this.currentStep];
+  }
+
+  getPreviousSnapshot() {
+    if (this.currentStep <= 0) return null;
+    return this.snapshots[this.currentStep - 1];
+  }
+
+  nextStep() {
+    if (this.currentStep < this.snapshots.length - 1) {
+      this.currentStep++;
+      return this.getCurrentSnapshot();
+    }
+    return null;
+  }
+
+  prevStep() {
+    if (this.currentStep > 0) {
+      this.currentStep--;
+      return this.getCurrentSnapshot();
+    }
+    return null;
+  }
+
+  reset() {
+    this.currentStep = 0;
+    return this.getCurrentSnapshot();
+  }
+
+  getTotalSteps() {
+    return this.snapshots.length;
+  }
+
+  getCurrentStepNumber() {
+    return this.currentStep + 1;
+  }
+
+  isAtStart() {
+    return this.currentStep <= 0;
+  }
+
+  isAtEnd() {
+    return this.currentStep >= this.snapshots.length - 1;
+  }
+
+  hasSnapshots() {
+    return this.snapshots.length > 0;
+  }
+
+  clear() {
+    this.snapshots = [];
+    this.currentStep = -1;
+  }
+}
+
+// ═══════════════════════════════════════
+// JRE Visualizer — Editor Panel UI
+// ═══════════════════════════════════════
+
+class EditorPanel {
+  constructor(mountEl) {
+    this.mountEl = mountEl;
+    this.editor = null;
+    this.currentDecorations = [];
+    this.executedDecorations = [];
+  }
+
+  async init() {
+    // Wait for Monaco to be available
+    return new Promise((resolve) => {
+      if (window.monaco) {
+        this.createEditor();
+        resolve();
+        return;
+      }
+
+      require.config({ paths: { vs: 'https://cdn.jsdelivr.net/npm/monaco-editor@0.45.0/min/vs' }});
+      require(['vs/editor/editor.main'], () => {
+        // Define custom dark theme
+        monaco.editor.defineTheme('jre-dark', {
+          base: 'vs-dark',
+          inherit: true,
+          rules: [
+            { token: 'keyword', foreground: 'c678dd', fontStyle: 'bold' },
+            { token: 'type', foreground: 'e5c07b' },
+            { token: 'string', foreground: '98c379' },
+            { token: 'number', foreground: 'd19a66' },
+            { token: 'comment', foreground: '5c6370', fontStyle: 'italic' },
+            { token: 'delimiter', foreground: 'abb2bf' },
+            { token: 'identifier', foreground: 'e06c75' },
+          ],
+          colors: {
+            'editor.background': '#000000',
+            'editor.foreground': '#abb2bf',
+            'editor.lineHighlightBackground': '#ffffff08',
+            'editorLineNumber.foreground': '#ffffff25',
+            'editorLineNumber.activeForeground': '#ffffff70',
+            'editor.selectionBackground': '#264f78',
+            'editorCursor.foreground': '#00d4ff',
+            'editor.inactiveSelectionBackground': '#264f7840',
+          }
+        });
+
+        this.createEditor();
+        resolve();
+      });
+    });
+  }
+
+  createEditor() {
+    this.editor = monaco.editor.create(this.mountEl, {
+      value: '',
+      language: 'java',
+      theme: 'jre-dark',
+      fontSize: 14,
+      fontFamily: "'JetBrains Mono', 'Fira Code', monospace",
+      lineNumbers: 'on',
+      minimap: { enabled: false },
+      scrollBeyondLastLine: false,
+      automaticLayout: true,
+      padding: { top: 12, bottom: 12 },
+      renderLineHighlight: 'line',
+      smoothScrolling: true,
+      cursorBlinking: 'smooth',
+      cursorSmoothCaretAnimation: 'on',
+      bracketPairColorization: { enabled: true },
+      tabSize: 4,
+      wordWrap: 'off',
+      folding: true,
+      overviewRulerLanes: 0,
+      hideCursorInOverviewRuler: true,
+      overviewRulerBorder: false,
+      scrollbar: {
+        vertical: 'auto',
+        horizontal: 'auto',
+        verticalScrollbarSize: 6,
+        horizontalScrollbarSize: 6,
+      }
+    });
+  }
+
+  setCode(code) {
+    if (this.editor) {
+      this.editor.setValue(code);
+      this.clearHighlights();
+    }
+  }
+
+  getCode() {
+    return this.editor ? this.editor.getValue() : '';
+  }
+
+  highlightLine(lineNumber, executedLines = []) {
+    if (!this.editor) return;
+
+    const decorations = [];
+
+    // Current executing line
+    if (lineNumber > 0) {
+      decorations.push({
+        range: new monaco.Range(lineNumber, 1, lineNumber, 1),
+        options: {
+          isWholeLine: true,
+          className: 'executing-line-highlight',
+          glyphMarginClassName: 'executing-line-glyph',
+        }
+      });
+    }
+
+    this.currentDecorations = this.editor.deltaDecorations(
+      this.currentDecorations,
+      decorations
+    );
+
+    // Scroll to line
+    if (lineNumber > 0) {
+      this.editor.revealLineInCenter(lineNumber);
+    }
+  }
+
+  clearHighlights() {
+    if (!this.editor) return;
+    this.currentDecorations = this.editor.deltaDecorations(this.currentDecorations, []);
+    this.executedDecorations = this.editor.deltaDecorations(this.executedDecorations, []);
+  }
+
+  setReadOnly(readOnly) {
+    if (this.editor) {
+      this.editor.updateOptions({ readOnly });
+    }
+  }
+}
+
+// ═══════════════════════════════════════
+// JRE Visualizer — Stack Panel UI
+// ═══════════════════════════════════════
+
+class StackPanel {
+  constructor(containerEl) {
+    this.container = containerEl;
+    this.previousFrameIds = new Set();
+  }
+
+  render(stackSnapshot, previousStack) {
+    if (!stackSnapshot || stackSnapshot.length === 0) {
+      this.container.innerHTML = `
+        <div class="stack-empty">
+          <div class="stack-empty-icon">📦</div>
+          <div class="stack-empty-text">No stack frames<br><span style="font-size:0.7rem;color:var(--text-muted)">Click Run to start execution</span></div>
+        </div>`;
+      this.previousFrameIds = new Set();
+      return;
+    }
+
+    const prevIds = this.previousFrameIds;
+    const currentIds = new Set(stackSnapshot.map(f => f.id));
+    const newIds = new Set([...currentIds].filter(id => !prevIds.has(id)));
+
+    let html = '<div class="stack-direction">↑ Top of Stack</div>';
+
+    // Render frames top to bottom (last = top)
+    for (let i = stackSnapshot.length - 1; i >= 0; i--) {
+      const frame = stackSnapshot[i];
+      const isActive = i === stackSnapshot.length - 1;
+      const isNew = newIds.has(frame.id);
+
+      html += this.renderFrame(frame, isActive, isNew);
+    }
+
+    html += '<div class="stack-direction">↓ Bottom of Stack</div>';
+    this.container.innerHTML = html;
+    this.previousFrameIds = currentIds;
+  }
+
+  renderFrame(frame, isActive, isNew) {
+    const activeClass = isActive ? 'active' : '';
+    const animClass = isNew ? '' : 'style="animation:none"';
+
+    let varsHtml = '';
+    const vars = frame.variables || {};
+    const varKeys = Object.keys(vars);
+
+    if (varKeys.length === 0) {
+      varsHtml = '<div class="frame-var"><span class="var-name" style="color:var(--text-muted);font-style:italic">no variables</span></div>';
+    } else {
+      for (const name of varKeys) {
+        const info = vars[name];
+        const isRef = typeof info.value === 'string' &&
+          (info.value.startsWith('obj_') || info.value.startsWith('arr_') || info.value.startsWith('str_'));
+        const isNull = info.value === null;
+
+        let valueClass = 'var-value';
+        let displayVal = this.formatValue(info.value);
+
+        if (isNull) {
+          valueClass += ' null-ref';
+          displayVal = 'null';
+        } else if (isRef) {
+          valueClass += ' ref';
+          displayVal = info.value;
+        }
+
+        varsHtml += `
+          <div class="frame-var">
+            <span>
+              <span class="var-name">${this.escapeHtml(name)}</span>
+              <span class="var-type">${this.escapeHtml(info.type)}</span>
+            </span>
+            <span class="${valueClass}" data-ref="${isRef ? info.value : ''}">${this.escapeHtml(String(displayVal))}</span>
+          </div>`;
+      }
+    }
+
+    return `
+      <div class="stack-frame ${activeClass}" data-frame-id="${frame.id}" ${animClass}>
+        <div class="frame-header">
+          <span class="frame-method-name">${this.escapeHtml(frame.methodName)}</span>
+          <span class="frame-badge">${frame.isStatic ? 'static' : frame.className}</span>
+        </div>
+        <div class="frame-variables">${varsHtml}</div>
+      </div>`;
+  }
+
+  formatValue(val) {
+    if (val === null || val === undefined) return 'null';
+    if (typeof val === 'boolean') return val ? 'true' : 'false';
+    if (typeof val === 'string' && (val.startsWith('obj_') || val.startsWith('arr_') || val.startsWith('str_'))) {
+      return val;
+    }
+    return val;
+  }
+
+  escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+}
+
+// ═══════════════════════════════════════
+// JRE Visualizer — Heap Panel UI
+// ═══════════════════════════════════════
+
+class HeapPanel {
+  constructor(containerEl) {
+    this.container = containerEl;
+  }
+
+  render(heapSnapshot) {
+    if (!heapSnapshot) {
+      this.container.innerHTML = this.emptyState();
+      return;
+    }
+
+    let html = '';
+
+    // Heap Objects Section
+    html += '<div class="memory-section">';
+    html += '<div class="memory-section-header heap-header"><span class="section-dot heap-dot"></span> Heap Memory</div>';
+
+    const nonStringObjects = heapSnapshot.objects.filter(o => o.className !== 'String');
+    const stringObjects = heapSnapshot.objects.filter(o => o.className === 'String');
+
+    if (nonStringObjects.length === 0 && heapSnapshot.arrays.length === 0) {
+      html += '<div class="heap-empty">No objects allocated yet</div>';
+    } else {
+      for (const obj of nonStringObjects) {
+        html += this.renderObject(obj);
+      }
+      for (const arr of heapSnapshot.arrays) {
+        html += this.renderArray(arr);
+      }
+    }
+    html += '</div>';
+
+    // String Pool Section
+    html += '<div class="memory-section">';
+    html += '<div class="memory-section-header pool-header"><span class="section-dot pool-dot"></span> String Pool</div>';
+    const poolEntries = Object.keys(heapSnapshot.stringPool || {});
+    if (poolEntries.length === 0) {
+      html += '<div class="heap-empty">No strings in pool</div>';
+    } else {
+      html += '<div class="string-pool-area"><div class="string-pool-entries">';
+      for (const literal of poolEntries) {
+        const id = heapSnapshot.stringPool[literal];
+        html += `<span class="string-entry" data-heap-id="${id}">${this.escapeHtml(literal)}</span>`;
+      }
+      html += '</div></div>';
+    }
+
+    // Non-pooled strings (created with new String())
+    const pooledIds = new Set(Object.values(heapSnapshot.stringPool || {}));
+    const newStrings = stringObjects.filter(s => !pooledIds.has(s.id));
+    if (newStrings.length > 0) {
+      for (const s of newStrings) {
+        html += this.renderObject(s);
+      }
+    }
+    html += '</div>';
+
+    this.container.innerHTML = html;
+  }
+
+  renderObject(obj) {
+    const gcClass = obj.gcEligible ? 'gc-eligible' : '';
+    const fields = Object.entries(obj.fields);
+
+    let fieldsHtml = '';
+    if (fields.length === 0) {
+      fieldsHtml = '<div class="heap-field"><span class="field-name" style="color:var(--text-muted);font-style:italic">no fields</span></div>';
+    } else {
+      for (const [name, info] of fields) {
+        const isRef = typeof info.value === 'string' &&
+          (info.value.startsWith('obj_') || info.value.startsWith('arr_') || info.value.startsWith('str_'));
+        fieldsHtml += `
+          <div class="heap-field">
+            <span class="field-name">${this.escapeHtml(name)}</span>
+            <span class="field-value${isRef ? ' ref' : ''}">${this.escapeHtml(this.formatValue(info.value))}</span>
+          </div>`;
+      }
+    }
+
+    return `
+      <div class="heap-object ${gcClass}" data-heap-id="${obj.id}">
+        <div class="heap-object-header">
+          <span class="heap-class-name">${this.escapeHtml(obj.className)}</span>
+          <span class="heap-object-id">${obj.id}${obj.gcEligible ? ' <span class="gc-badge">GC</span>' : ''}</span>
+        </div>
+        <div class="heap-fields">${fieldsHtml}</div>
+      </div>`;
+  }
+
+  renderArray(arr) {
+    const gcClass = arr.gcEligible ? 'gc-eligible' : '';
+    let cellsHtml = '';
+    for (let i = 0; i < arr.elements.length; i++) {
+      cellsHtml += `
+        <div class="array-cell">
+          <span class="array-index">[${i}]</span>
+          <span class="array-value">${this.escapeHtml(this.formatValue(arr.elements[i]))}</span>
+        </div>`;
+    }
+
+    return `
+      <div class="heap-array ${gcClass}" data-heap-id="${arr.id}">
+        <div class="heap-array-header">
+          <span class="heap-class-name">${this.escapeHtml(arr.elementType)}[${arr.elements.length}]</span>
+          <span class="heap-object-id">${arr.id}</span>
+        </div>
+        <div class="array-cells">${cellsHtml}</div>
+      </div>`;
+  }
+
+  formatValue(val) {
+    if (val === null || val === undefined) return 'null';
+    if (typeof val === 'boolean') return val ? 'true' : 'false';
+    if (typeof val === 'string' && (val.startsWith('obj_') || val.startsWith('arr_') || val.startsWith('str_'))) return val;
+    return String(val);
+  }
+
+  escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  emptyState() {
+    return `
+      <div class="memory-section">
+        <div class="memory-section-header heap-header"><span class="section-dot heap-dot"></span> Heap Memory</div>
+        <div class="heap-empty">No objects allocated yet</div>
+      </div>
+      <div class="memory-section">
+        <div class="memory-section-header pool-header"><span class="section-dot pool-dot"></span> String Pool</div>
+        <div class="heap-empty">No strings in pool</div>
+      </div>`;
+  }
+}
+
+// ═══════════════════════════════════════
+// JRE Visualizer — Metaspace Panel UI
+// ═══════════════════════════════════════
+
+class MetaspacePanel {
+  constructor(containerEl) {
+    this.container = containerEl;
+  }
+
+  render(metaspaceSnapshot) {
+    if (!metaspaceSnapshot || Object.keys(metaspaceSnapshot).length === 0) {
+      this.container.innerHTML = `
+        <div class="memory-section">
+          <div class="memory-section-header meta-header"><span class="section-dot meta-dot"></span> Metaspace</div>
+          <div class="meta-empty">No classes loaded</div>
+        </div>`;
+      return;
+    }
+
+    let html = '<div class="memory-section">';
+    html += '<div class="memory-section-header meta-header"><span class="section-dot meta-dot"></span> Metaspace</div>';
+
+    for (const [name, meta] of Object.entries(metaspaceSnapshot)) {
+      html += this.renderClass(meta);
+    }
+
+    html += '</div>';
+    this.container.innerHTML = html;
+  }
+
+  renderClass(meta) {
+    let contentHtml = '';
+
+    // Static fields
+    const staticFields = Object.entries(meta.staticFields || {});
+    if (staticFields.length > 0) {
+      contentHtml += '<div class="meta-section-label">Static Fields</div>';
+      for (const [name, info] of staticFields) {
+        contentHtml += `
+          <div class="meta-field">
+            <span class="meta-field-name">static ${this.escapeHtml(info.type)} ${this.escapeHtml(name)}</span>
+            <span class="meta-field-value">${this.escapeHtml(this.formatValue(info.value))}</span>
+          </div>`;
+      }
+    }
+
+    // Methods
+    const methods = meta.methods || [];
+    if (methods.length > 0) {
+      contentHtml += '<div class="meta-section-label">Methods</div>';
+      for (const m of methods) {
+        const prefix = m.isStatic ? 'static ' : '';
+        contentHtml += `<div class="meta-method">${prefix}${this.escapeHtml(m.returnType)} ${this.escapeHtml(m.name)}(${this.escapeHtml(m.params)})</div>`;
+      }
+    }
+
+    if (!contentHtml) {
+      contentHtml = '<div class="meta-field"><span class="meta-field-name" style="color:var(--text-muted)">class metadata loaded</span></div>';
+    }
+
+    return `
+      <div class="metaspace-class" data-class-name="${meta.name}">
+        <div class="metaspace-class-header">
+          <span class="meta-class-name">${this.escapeHtml(meta.name)}</span>
+          <span class="meta-badge">class</span>
+        </div>
+        <div class="metaspace-content">${contentHtml}</div>
+      </div>`;
+  }
+
+  formatValue(val) {
+    if (val === null || val === undefined) return 'null';
+    if (typeof val === 'boolean') return val ? 'true' : 'false';
+    return String(val);
+  }
+
+  escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = String(str);
+    return div.innerHTML;
+  }
+}
+
+// ═══════════════════════════════════════
+// JRE Visualizer — Console Panel UI
+// ═══════════════════════════════════════
+
+class ConsolePanel {
+  constructor(containerEl) {
+    this.container = containerEl;
+    this.outputEl = null;
+    this.init();
+  }
+
+  init() {
+    this.container.innerHTML = `
+      <div class="console-container">
+        <div class="console-header">
+          <div class="console-header-title">
+            <span class="console-dot"></span>
+            Output Console
+          </div>
+          <button class="console-clear-btn" id="consoleClearBtn">Clear</button>
+        </div>
+        <div class="console-output" id="consoleOutput">
+          <div class="console-empty">Output will appear here when you run code...</div>
+        </div>
+      </div>`;
+
+    this.outputEl = this.container.querySelector('#consoleOutput');
+    this.container.querySelector('#consoleClearBtn').addEventListener('click', () => this.clear());
+  }
+
+  render(consoleLines) {
+    if (!consoleLines || consoleLines.length === 0) {
+      this.outputEl.innerHTML = '<div class="console-empty">No output yet</div>';
+      return;
+    }
+
+    let html = '';
+    for (const line of consoleLines) {
+      const isError = line.startsWith('Error:') || line.startsWith('Runtime Error:');
+      html += `<div class="console-line${isError ? ' error' : ''}">${this.escapeHtml(line)}</div>`;
+    }
+    this.outputEl.innerHTML = html;
+    this.outputEl.scrollTop = this.outputEl.scrollHeight;
+  }
+
+  clear() {
+    this.outputEl.innerHTML = '<div class="console-empty">Output will appear here when you run code...</div>';
+  }
+
+  escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+}
+
+// ═══════════════════════════════════════
+// JRE Visualizer — Arrow Manager (SVG References)
+// ═══════════════════════════════════════
+
+class ArrowManager {
+  constructor(svgEl) {
+    this.svg = svgEl;
+    this.setupDefs();
+  }
+
+  setupDefs() {
+    this.svg.innerHTML = `
+      <defs>
+        <marker id="arrowhead-object" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+          <polygon points="0 0, 8 3, 0 6" class="arrow-marker" fill="#a855f7"/>
+        </marker>
+        <marker id="arrowhead-string" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+          <polygon points="0 0, 8 3, 0 6" class="arrow-marker string-marker" fill="#f97316"/>
+        </marker>
+        <marker id="arrowhead-array" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+          <polygon points="0 0, 8 3, 0 6" class="arrow-marker" fill="#8b5cf6"/>
+        </marker>
+      </defs>`;
+  }
+
+  render(references) {
+    // Remove old arrows (keep defs)
+    const defs = this.svg.querySelector('defs');
+    this.svg.innerHTML = '';
+    this.svg.appendChild(defs);
+
+    if (!references || references.length === 0) return;
+
+    // Update SVG size
+    const mainContent = document.querySelector('.main-content');
+    if (mainContent) {
+      const rect = mainContent.getBoundingClientRect();
+      this.svg.setAttribute('width', rect.width);
+      this.svg.setAttribute('height', rect.height);
+      this.svg.style.width = rect.width + 'px';
+      this.svg.style.height = rect.height + 'px';
+    }
+
+    for (const ref of references) {
+      this.drawArrow(ref);
+    }
+  }
+
+  drawArrow(ref) {
+    const fromEl = document.querySelector(`[data-frame-id="${ref.fromFrame}"] [data-ref="${ref.toHeapId}"]`);
+    const toEl = document.querySelector(`[data-heap-id="${ref.toHeapId}"]`);
+
+    if (!fromEl || !toEl) return;
+
+    const mainContent = document.querySelector('.main-content');
+    if (!mainContent) return;
+    const containerRect = mainContent.getBoundingClientRect();
+
+    const fromRect = fromEl.getBoundingClientRect();
+    const toRect = toEl.getBoundingClientRect();
+
+    const x1 = fromRect.right - containerRect.left + 4;
+    const y1 = fromRect.top + fromRect.height / 2 - containerRect.top;
+    const x2 = toRect.left - containerRect.left - 4;
+    const y2 = toRect.top + toRect.height / 2 - containerRect.top;
+
+    // Curved path
+    const midX = (x1 + x2) / 2;
+    const controlOffset = Math.min(Math.abs(x2 - x1) * 0.3, 80);
+
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    const d = `M ${x1} ${y1} C ${x1 + controlOffset} ${y1}, ${x2 - controlOffset} ${y2}, ${x2} ${y2}`;
+    path.setAttribute('d', d);
+
+    const markerType = ref.type === 'string' ? 'string' : ref.type === 'array' ? 'array' : 'object';
+    path.setAttribute('marker-end', `url(#arrowhead-${markerType})`);
+    path.classList.add('ref-arrow', `${ref.type}-ref`, 'drawing');
+
+    this.svg.appendChild(path);
+  }
+
+  clear() {
+    const defs = this.svg.querySelector('defs');
+    this.svg.innerHTML = '';
+    if (defs) this.svg.appendChild(defs);
+  }
+}
+
+// ═══════════════════════════════════════
+// JRE Visualizer — Controls UI
+// ═══════════════════════════════════════
+
+class Controls {
+  constructor(opts) {
+    this.onRun = opts.onRun;
+    this.onNext = opts.onNext;
+    this.onPrev = opts.onPrev;
+    this.onReset = opts.onReset;
+    this.onExampleChange = opts.onExampleChange;
+    this.onAutoPlay = opts.onAutoPlay;
+    this.onSpeedChange = opts.onSpeedChange;
+
+    this.isPlaying = false;
+    this.speed = 500;
+
+    this.setupListeners();
+    this.setupKeyboard();
+  }
+
+  setupListeners() {
+    document.getElementById('btnRun').addEventListener('click', () => this.onRun());
+    document.getElementById('btnNext').addEventListener('click', () => this.onNext());
+    document.getElementById('btnPrev').addEventListener('click', () => this.onPrev());
+    document.getElementById('btnReset').addEventListener('click', () => this.onReset());
+
+    const autoPlayBtn = document.getElementById('btnAutoPlay');
+    autoPlayBtn.addEventListener('click', () => {
+      this.isPlaying = !this.isPlaying;
+      autoPlayBtn.classList.toggle('playing', this.isPlaying);
+      autoPlayBtn.querySelector('.btn-icon').textContent = this.isPlaying ? '⏹' : '▶▶';
+      autoPlayBtn.querySelector('.btn-text').textContent = this.isPlaying ? 'Stop' : 'Auto';
+      this.onAutoPlay(this.isPlaying);
+    });
+
+    const speedSlider = document.getElementById('speedSlider');
+    const speedLabel = document.getElementById('speedLabel');
+    speedSlider.addEventListener('input', (e) => {
+      this.speed = parseInt(e.target.value);
+      speedLabel.textContent = `${this.speed}ms`;
+      this.onSpeedChange(this.speed);
+    });
+
+    const exampleSelect = document.getElementById('exampleSelect');
+    exampleSelect.addEventListener('change', (e) => {
+      if (e.target.value) this.onExampleChange(e.target.value);
+    });
+  }
+
+  setupKeyboard() {
+    document.addEventListener('keydown', (e) => {
+      // Don't interfere with editor
+      if (e.target.closest('.monaco-editor')) return;
+
+      switch (e.key) {
+        case 'ArrowRight':
+        case ' ':
+          e.preventDefault();
+          this.onNext();
+          break;
+        case 'ArrowLeft':
+          e.preventDefault();
+          this.onPrev();
+          break;
+        case 'r':
+          if (!e.metaKey && !e.ctrlKey) {
+            e.preventDefault();
+            this.onRun();
+          }
+          break;
+        case 'Escape':
+          e.preventDefault();
+          this.onReset();
+          break;
+      }
+    });
+  }
+
+  updateStepCounter(current, total) {
+    const el = document.getElementById('stepCounter');
+    if (el) {
+      el.innerHTML = `Step <span class="current-step">${current}</span> of ${total}`;
+    }
+  }
+
+  updateStatus(status) {
+    const dot = document.getElementById('statusDot');
+    const text = document.getElementById('statusText');
+    if (dot) {
+      dot.className = `status-dot ${status}`;
+    }
+    if (text) {
+      const labels = { ready: 'Ready', running: 'Running', paused: 'Paused', completed: 'Completed', error: 'Error' };
+      text.textContent = labels[status] || status;
+    }
+  }
+
+  setButtonStates(opts) {
+    const btnRun = document.getElementById('btnRun');
+    const btnNext = document.getElementById('btnNext');
+    const btnPrev = document.getElementById('btnPrev');
+    const btnReset = document.getElementById('btnReset');
+    const btnAutoPlay = document.getElementById('btnAutoPlay');
+
+    if (btnRun) btnRun.disabled = !!opts.runDisabled;
+    if (btnNext) btnNext.disabled = !!opts.nextDisabled;
+    if (btnPrev) btnPrev.disabled = !!opts.prevDisabled;
+    if (btnReset) btnReset.disabled = !!opts.resetDisabled;
+    if (btnAutoPlay) btnAutoPlay.disabled = !!opts.autoPlayDisabled;
+  }
+
+  stopAutoPlay() {
+    this.isPlaying = false;
+    const btn = document.getElementById('btnAutoPlay');
+    if (btn) {
+      btn.classList.remove('playing');
+      btn.querySelector('.btn-icon').textContent = '▶▶';
+      btn.querySelector('.btn-text').textContent = 'Auto';
+    }
+  }
+}
+
+// ═══════════════════════════════════════
+// JRE Visualizer — Pre-loaded Examples
+// ═══════════════════════════════════════
+
+const EXAMPLES = {
+  'hello-world': {
+    name: '1. Hello World',
+    code: `public class HelloWorld {
+    public static void main(String[] args) {
+        System.out.println("Hello, World!");
+        System.out.println("Welcome to JRE Visualizer");
+    }
+}`
+  },
+
+  'variables-types': {
+    name: '2. Variables & Types',
+    code: `public class Variables {
+    public static void main(String[] args) {
+        int age = 25;
+        double salary = 50000.50;
+        String name = "John";
+        boolean isActive = true;
+        char grade = 'A';
+
+        int sum = age + 10;
+        double bonus = salary * 0.1;
+
+        System.out.println("Name: " + name);
+        System.out.println("Age: " + age);
+        System.out.println("Salary: " + salary);
+        System.out.println("Sum: " + sum);
+        System.out.println("Bonus: " + bonus);
+        System.out.println("Active: " + isActive);
+    }
+}`
+  },
+
+  'object-creation': {
+    name: '3. Object Creation',
+    code: `public class Student {
+    String name;
+    int age;
+
+    Student(String name, int age) {
+        this.name = name;
+        this.age = age;
+    }
+
+    void display() {
+        System.out.println("Name: " + name);
+        System.out.println("Age: " + age);
+    }
+
+    public static void main(String[] args) {
+        Student s1 = new Student("Alice", 20);
+        Student s2 = new Student("Bob", 22);
+        s1.display();
+        s2.display();
+    }
+}`
+  },
+
+  'method-calls': {
+    name: '4. Method Calls',
+    code: `public class Calculator {
+    static int add(int a, int b) {
+        int result = a + b;
+        return result;
+    }
+
+    static int multiply(int a, int b) {
+        int result = a * b;
+        return result;
+    }
+
+    static int compute(int x, int y) {
+        int sum = add(x, y);
+        int product = multiply(x, y);
+        int total = sum + product;
+        return total;
+    }
+
+    public static void main(String[] args) {
+        int a = 5;
+        int b = 3;
+        int result = compute(a, b);
+        System.out.println("Result: " + result);
+    }
+}`
+  },
+
+  'arrays': {
+    name: '5. Arrays',
+    code: `public class ArrayDemo {
+    public static void main(String[] args) {
+        int[] numbers = new int[5];
+
+        for (int i = 0; i < 5; i++) {
+            numbers[i] = i * 10;
+        }
+
+        int sum = 0;
+        for (int i = 0; i < 5; i++) {
+            sum = sum + numbers[i];
+            System.out.println("numbers[" + i + "] = " + numbers[i]);
+        }
+
+        System.out.println("Sum = " + sum);
+    }
+}`
+  },
+
+  'static-vs-instance': {
+    name: '6. Static vs Instance',
+    code: `public class Counter {
+    static int totalCount = 0;
+    int instanceCount;
+
+    Counter() {
+        totalCount = totalCount + 1;
+        instanceCount = totalCount;
+    }
+
+    void show() {
+        System.out.println("Instance: " + instanceCount);
+        System.out.println("Total: " + totalCount);
+    }
+
+    public static void main(String[] args) {
+        System.out.println("Initial count: " + totalCount);
+        Counter c1 = new Counter();
+        c1.show();
+        Counter c2 = new Counter();
+        c2.show();
+        Counter c3 = new Counter();
+        c3.show();
+    }
+}`
+  },
+
+  'string-pool': {
+    name: '7. String Pool',
+    code: `public class StringPoolDemo {
+    public static void main(String[] args) {
+        String s1 = "Hello";
+        String s2 = "Hello";
+        String s3 = "World";
+
+        System.out.println("s1 = " + s1);
+        System.out.println("s2 = " + s2);
+        System.out.println("s3 = " + s3);
+
+        String greeting = s1 + " " + s3;
+        System.out.println("Greeting: " + greeting);
+    }
+}`
+  },
+
+  'recursion': {
+    name: '8. Recursion (Factorial)',
+    code: `public class Factorial {
+    static int factorial(int n) {
+        if (n <= 1) {
+            return 1;
+        }
+        int result = n * factorial(n - 1);
+        return result;
+    }
+
+    public static void main(String[] args) {
+        int n = 5;
+        int result = factorial(n);
+        System.out.println(n + "! = " + result);
+    }
+}`
+  },
+
+  'constructor-chaining': {
+    name: '9. Constructor Chaining',
+    code: `public class Box {
+    int length;
+    int width;
+    int height;
+
+    Box() {
+        this(1, 1, 1);
+    }
+
+    Box(int side) {
+        this(side, side, side);
+    }
+
+    Box(int length, int width, int height) {
+        this.length = length;
+        this.width = width;
+        this.height = height;
+    }
+
+    int volume() {
+        int vol = length * width * height;
+        return vol;
+    }
+
+    public static void main(String[] args) {
+        Box b1 = new Box();
+        System.out.println("Default volume: " + b1.volume());
+
+        Box b2 = new Box(5);
+        System.out.println("Cube volume: " + b2.volume());
+
+        Box b3 = new Box(2, 3, 4);
+        System.out.println("Custom volume: " + b3.volume());
+    }
+}`
+  },
+
+  'garbage-collection': {
+    name: '10. Garbage Collection',
+    code: `public class GCDemo {
+    String label;
+
+    GCDemo(String label) {
+        this.label = label;
+    }
+
+    void show() {
+        System.out.println("Object: " + label);
+    }
+
+    public static void main(String[] args) {
+        GCDemo obj1 = new GCDemo("First");
+        GCDemo obj2 = new GCDemo("Second");
+        GCDemo obj3 = new GCDemo("Third");
+
+        obj1.show();
+        obj2.show();
+        obj3.show();
+
+        obj1 = null;
+        obj2 = null;
+
+        System.out.println("obj1 and obj2 are now eligible for GC");
+        obj3.show();
+    }
+}`
+  }
+};
+
+// ═══════════════════════════════════════
+// JRE Visualizer — Main Application
+// ═══════════════════════════════════════
+
+
+
+
+
+
+
+
+
+
+
+
+
+class JREVisualizer {
+  constructor() {
+    this.stateManager = new StateManager();
+    this.editorPanel = null;
+    this.stackPanel = null;
+    this.heapPanel = null;
+    this.metaspacePanel = null;
+    this.consolePanel = null;
+    this.arrowManager = null;
+    this.controls = null;
+    this.autoPlayTimer = null;
+    this.animationSpeed = 500;
+  }
+
+  async init() {
+    // Initialize editor
+    this.editorPanel = new EditorPanel(document.getElementById('editorMount'));
+    await this.editorPanel.init();
+
+    // Initialize panels
+    this.stackPanel = new StackPanel(document.getElementById('stackBody'));
+    this.heapPanel = new HeapPanel(document.getElementById('heapBody'));
+    this.metaspacePanel = new MetaspacePanel(document.getElementById('metaspaceBody'));
+    this.consolePanel = new ConsolePanel(document.getElementById('consoleWrapper'));
+    this.arrowManager = new ArrowManager(document.getElementById('arrowSvg'));
+
+    // Initialize controls
+    this.controls = new Controls({
+      onRun: () => this.run(),
+      onNext: () => this.nextStep(),
+      onPrev: () => this.prevStep(),
+      onReset: () => this.reset(),
+      onExampleChange: (key) => this.loadExample(key),
+      onAutoPlay: (playing) => this.toggleAutoPlay(playing),
+      onSpeedChange: (speed) => { this.animationSpeed = speed; },
+    });
+
+    // Populate example dropdown
+    this.populateExamples();
+
+    // Load default example
+    this.loadExample('hello-world');
+
+    // Set initial state
+    this.controls.updateStatus('ready');
+    this.controls.setButtonStates({
+      runDisabled: false,
+      nextDisabled: true,
+      prevDisabled: true,
+      resetDisabled: true,
+      autoPlayDisabled: true,
+    });
+
+    // Handle resize for arrows
+    window.addEventListener('resize', () => {
+      if (this.stateManager.hasSnapshots()) {
+        const snap = this.stateManager.getCurrentSnapshot();
+        if (snap) {
+          requestAnimationFrame(() => this.arrowManager.render(snap.references));
+        }
+      }
+    });
+
+    console.log('JRE Visualizer initialized');
+  }
+
+  populateExamples() {
+    const select = document.getElementById('exampleSelect');
+    for (const [key, example] of Object.entries(EXAMPLES)) {
+      const option = document.createElement('option');
+      option.value = key;
+      option.textContent = example.name;
+      select.appendChild(option);
+    }
+  }
+
+  loadExample(key) {
+    const example = EXAMPLES[key];
+    if (!example) return;
+
+    this.reset();
+    this.editorPanel.setCode(example.code);
+
+    const select = document.getElementById('exampleSelect');
+    if (select) select.value = key;
+  }
+
+  run() {
+    const code = this.editorPanel.getCode();
+    if (!code.trim()) return;
+
+    try {
+      // Parse
+      const tokenizer = new Tokenizer(code);
+      const tokens = tokenizer.tokenize();
+      const parser = new Parser(tokens);
+      const ast = parser.parse();
+
+      // Interpret
+      const interpreter = new Interpreter();
+      const snapshots = interpreter.run(ast);
+
+      // Load snapshots
+      this.stateManager.load(snapshots);
+
+      // Update UI
+      this.controls.updateStatus('paused');
+      this.controls.setButtonStates({
+        runDisabled: false,
+        nextDisabled: this.stateManager.isAtEnd(),
+        prevDisabled: this.stateManager.isAtStart(),
+        resetDisabled: false,
+        autoPlayDisabled: false,
+      });
+
+      // Render first snapshot
+      this.renderCurrentSnapshot();
+
+      this.editorPanel.setReadOnly(true);
+
+    } catch (e) {
+      console.error('Execution error:', e);
+      this.controls.updateStatus('error');
+      this.consolePanel.render([`Error: ${e.message}`]);
+    }
+  }
+
+  nextStep() {
+    const snap = this.stateManager.nextStep();
+    if (snap) {
+      this.renderCurrentSnapshot();
+      if (this.stateManager.isAtEnd()) {
+        this.controls.updateStatus('completed');
+        this.stopAutoPlay();
+      }
+    }
+    this.updateButtonStates();
+  }
+
+  prevStep() {
+    const snap = this.stateManager.prevStep();
+    if (snap) {
+      this.renderCurrentSnapshot();
+      this.controls.updateStatus('paused');
+    }
+    this.updateButtonStates();
+  }
+
+  reset() {
+    this.stopAutoPlay();
+    this.stateManager.clear();
+    this.editorPanel.clearHighlights();
+    this.editorPanel.setReadOnly(false);
+    this.stackPanel.render(null);
+    this.heapPanel.render(null);
+    this.metaspacePanel.render(null);
+    this.consolePanel.clear();
+    this.arrowManager.clear();
+
+    this.controls.updateStatus('ready');
+    this.controls.updateStepCounter(0, 0);
+    this.controls.setButtonStates({
+      runDisabled: false,
+      nextDisabled: true,
+      prevDisabled: true,
+      resetDisabled: true,
+      autoPlayDisabled: true,
+    });
+  }
+
+  toggleAutoPlay(playing) {
+    if (playing) {
+      this.startAutoPlay();
+    } else {
+      this.stopAutoPlay();
+    }
+  }
+
+  startAutoPlay() {
+    this.controls.updateStatus('running');
+    this.autoPlayTimer = setInterval(() => {
+      if (this.stateManager.isAtEnd()) {
+        this.stopAutoPlay();
+        this.controls.updateStatus('completed');
+        return;
+      }
+      this.nextStep();
+    }, this.animationSpeed);
+  }
+
+  stopAutoPlay() {
+    if (this.autoPlayTimer) {
+      clearInterval(this.autoPlayTimer);
+      this.autoPlayTimer = null;
+    }
+    this.controls.stopAutoPlay();
+    if (this.stateManager.hasSnapshots() && !this.stateManager.isAtEnd()) {
+      this.controls.updateStatus('paused');
+    }
+  }
+
+  renderCurrentSnapshot() {
+    const snap = this.stateManager.getCurrentSnapshot();
+    if (!snap) return;
+
+    const prevSnap = this.stateManager.getPreviousSnapshot();
+
+    // Highlight line
+    this.editorPanel.highlightLine(snap.line);
+
+    // Render panels
+    this.stackPanel.render(snap.stack, prevSnap?.stack);
+    this.heapPanel.render(snap.heap);
+    this.metaspacePanel.render(snap.metaspace);
+    this.consolePanel.render(snap.console);
+
+    // Draw arrows after DOM updates
+    requestAnimationFrame(() => {
+      this.arrowManager.render(snap.references);
+    });
+
+    // Update counter
+    this.controls.updateStepCounter(
+      this.stateManager.getCurrentStepNumber(),
+      this.stateManager.getTotalSteps()
+    );
+  }
+
+  updateButtonStates() {
+    this.controls.setButtonStates({
+      runDisabled: false,
+      nextDisabled: this.stateManager.isAtEnd(),
+      prevDisabled: this.stateManager.isAtStart(),
+      resetDisabled: false,
+      autoPlayDisabled: !this.stateManager.hasSnapshots(),
+    });
+  }
+}
+
+// ── Initialize ──
+document.addEventListener('DOMContentLoaded', () => {
+  const app = new JREVisualizer();
+  app.init().catch(err => console.error('Init error:', err));
+});
+
+
+  </script>
+</body>
+</html>

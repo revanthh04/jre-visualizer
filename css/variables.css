@@ -1,0 +1,139 @@
+/* ═══════════════════════════════════════
+   JRE Visualizer — Design Tokens
+   ═══════════════════════════════════════ */
+
+:root {
+  /* ── Background ── */
+  --bg-primary: #000000;
+  --bg-secondary: #0a0a0a;
+  --bg-tertiary: #111111;
+  --bg-card: rgba(255, 255, 255, 0.03);
+  --bg-card-hover: rgba(255, 255, 255, 0.06);
+
+  /* ── Text ── */
+  --text-primary: #ffffff;
+  --text-secondary: rgba(255, 255, 255, 0.7);
+  --text-tertiary: rgba(255, 255, 255, 0.4);
+  --text-muted: rgba(255, 255, 255, 0.25);
+
+  /* ── Stack (Blue/Cyan) ── */
+  --stack-primary: #00d4ff;
+  --stack-secondary: #0ea5e9;
+  --stack-bg: rgba(0, 212, 255, 0.08);
+  --stack-border: rgba(0, 212, 255, 0.25);
+  --stack-glow: rgba(0, 212, 255, 0.15);
+
+  /* ── Heap (Purple/Violet) ── */
+  --heap-primary: #a855f7;
+  --heap-secondary: #8b5cf6;
+  --heap-bg: rgba(168, 85, 247, 0.08);
+  --heap-border: rgba(168, 85, 247, 0.25);
+  --heap-glow: rgba(168, 85, 247, 0.15);
+
+  /* ── Metaspace (Green/Teal) ── */
+  --meta-primary: #10b981;
+  --meta-secondary: #059669;
+  --meta-bg: rgba(16, 185, 129, 0.08);
+  --meta-border: rgba(16, 185, 129, 0.25);
+  --meta-glow: rgba(16, 185, 129, 0.15);
+
+  /* ── Active/Current (Gold) ── */
+  --active-primary: #fbbf24;
+  --active-secondary: #f59e0b;
+  --active-bg: rgba(251, 191, 36, 0.1);
+  --active-border: rgba(251, 191, 36, 0.4);
+  --active-glow: rgba(251, 191, 36, 0.25);
+
+  /* ── String Pool (Orange) ── */
+  --string-primary: #f97316;
+  --string-secondary: #ea580c;
+  --string-bg: rgba(249, 115, 22, 0.08);
+  --string-border: rgba(249, 115, 22, 0.25);
+
+  /* ── Console (Green on Black) ── */
+  --console-bg: #0a0a0a;
+  --console-text: #22c55e;
+  --console-border: rgba(34, 197, 94, 0.2);
+
+  /* ── Error (Red) ── */
+  --error-primary: #ef4444;
+  --error-bg: rgba(239, 68, 68, 0.1);
+  --error-border: rgba(239, 68, 68, 0.3);
+
+  /* ── GC (Dimmed) ── */
+  --gc-text: rgba(255, 255, 255, 0.2);
+  --gc-border: rgba(255, 255, 255, 0.08);
+  --gc-bg: rgba(255, 255, 255, 0.01);
+
+  /* ── Borders ── */
+  --border-subtle: rgba(255, 255, 255, 0.06);
+  --border-light: rgba(255, 255, 255, 0.1);
+  --border-medium: rgba(255, 255, 255, 0.15);
+
+  /* ── Glassmorphism ── */
+  --glass-blur: blur(20px);
+  --glass-bg: rgba(255, 255, 255, 0.03);
+  --glass-border: rgba(255, 255, 255, 0.08);
+
+  /* ── Typography ── */
+  --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
+
+  --text-xs: 0.7rem;
+  --text-sm: 0.8rem;
+  --text-base: 0.875rem;
+  --text-md: 0.95rem;
+  --text-lg: 1.1rem;
+  --text-xl: 1.3rem;
+  --text-2xl: 1.6rem;
+  --text-3xl: 2rem;
+
+  --weight-normal: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+
+  /* ── Spacing ── */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+
+  /* ── Radius ── */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+
+  /* ── Shadows ── */
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.5);
+  --shadow-glow-stack: 0 0 20px var(--stack-glow);
+  --shadow-glow-heap: 0 0 20px var(--heap-glow);
+  --shadow-glow-meta: 0 0 20px var(--meta-glow);
+  --shadow-glow-active: 0 0 20px var(--active-glow);
+
+  /* ── Transitions ── */
+  --transition-fast: 150ms ease;
+  --transition-base: 250ms ease;
+  --transition-slow: 400ms ease;
+  --transition-spring: 500ms cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  /* ── Z-Index ── */
+  --z-base: 1;
+  --z-panel: 10;
+  --z-arrows: 20;
+  --z-overlay: 30;
+  --z-header: 40;
+  --z-modal: 50;
+
+  /* ── Layout ── */
+  --header-height: 64px;
+  --console-height: 160px;
+  --panel-min-width: 280px;
+}

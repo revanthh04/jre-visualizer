@@ -1,0 +1,63 @@
+/* ═══════════════════════════════════════
+   JRE Visualizer — SVG Arrows
+   ═══════════════════════════════════════ */
+
+.arrow-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: var(--z-arrows);
+  overflow: visible;
+}
+
+.ref-arrow {
+  fill: none;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.6;
+  transition: opacity var(--transition-base);
+}
+
+.ref-arrow.object-ref {
+  stroke: var(--heap-primary);
+}
+
+.ref-arrow.string-ref {
+  stroke: var(--string-primary);
+}
+
+.ref-arrow.array-ref {
+  stroke: var(--heap-secondary);
+}
+
+.ref-arrow.active {
+  opacity: 1;
+  stroke-width: 2;
+  filter: drop-shadow(0 0 4px currentColor);
+}
+
+.ref-arrow.drawing {
+  stroke-dasharray: 1000;
+  stroke-dashoffset: 1000;
+  animation: draw-arrow 0.6s ease forwards;
+}
+
+/* Arrow markers */
+.arrow-marker {
+  fill: var(--heap-primary);
+}
+
+.arrow-marker.string-marker {
+  fill: var(--string-primary);
+}
+
+/* Null reference indicator */
+.null-indicator {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  fill: var(--text-muted);
+}

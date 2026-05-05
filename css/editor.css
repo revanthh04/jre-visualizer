@@ -1,0 +1,158 @@
+/* ═══════════════════════════════════════
+   JRE Visualizer — Editor Panel
+   ═══════════════════════════════════════ */
+
+.editor-container {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.editor-mount {
+  flex: 1;
+  overflow: hidden;
+  border-radius: 0;
+}
+
+/* Override Monaco Editor theme for seamless dark integration */
+.monaco-editor,
+.monaco-editor .margin,
+.monaco-editor-background,
+.monaco-editor .inputarea.ime-input {
+  background-color: var(--bg-primary) !important;
+}
+
+.monaco-editor .line-numbers {
+  color: var(--text-muted) !important;
+}
+
+.monaco-editor .current-line ~ .line-numbers {
+  color: var(--text-secondary) !important;
+}
+
+/* ── Line Highlight Decoration ── */
+.executing-line-highlight {
+  background: rgba(251, 191, 36, 0.12) !important;
+  border-left: 3px solid var(--active-primary) !important;
+}
+
+.executing-line-glow {
+  background: linear-gradient(90deg, rgba(251, 191, 36, 0.08), transparent) !important;
+}
+
+.executed-line-highlight {
+  background: rgba(16, 185, 129, 0.06) !important;
+  border-left: 3px solid rgba(16, 185, 129, 0.3) !important;
+}
+
+/* ── Controls Bar ── */
+.editor-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  background: var(--bg-secondary);
+  border-top: 1px solid var(--border-subtle);
+  flex-wrap: wrap;
+}
+
+.editor-controls-left {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.editor-controls-right {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-left: auto;
+}
+
+/* ── Example Dropdown ── */
+.example-dropdown {
+  position: relative;
+}
+
+.example-select {
+  appearance: none;
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2) var(--space-8) var(--space-2) var(--space-3);
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='rgba(255,255,255,0.4)' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 8px center;
+}
+
+.example-select:hover {
+  border-color: var(--border-medium);
+  color: var(--text-primary);
+}
+
+.example-select:focus {
+  outline: none;
+  border-color: var(--stack-primary);
+  box-shadow: 0 0 0 2px rgba(0, 212, 255, 0.15);
+}
+
+.example-select option {
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+}
+
+/* ── Speed Slider ── */
+.speed-control {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.speed-label {
+  font-size: var(--text-xs);
+  color: var(--text-tertiary);
+  white-space: nowrap;
+}
+
+.speed-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 80px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--border-light);
+  outline: none;
+  cursor: pointer;
+}
+
+.speed-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--stack-primary);
+  border: 2px solid var(--bg-primary);
+  cursor: pointer;
+  transition: transform var(--transition-fast);
+}
+
+.speed-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.2);
+}
+
+.speed-slider::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--stack-primary);
+  border: 2px solid var(--bg-primary);
+  cursor: pointer;
+}

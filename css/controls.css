@@ -1,0 +1,133 @@
+/* ═══════════════════════════════════════
+   JRE Visualizer — Controls
+   ═══════════════════════════════════════ */
+
+/* ── Base Button ── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  white-space: nowrap;
+  user-select: none;
+}
+
+.btn:hover {
+  background: var(--bg-card-hover);
+  color: var(--text-primary);
+  border-color: var(--border-medium);
+}
+
+.btn:active {
+  transform: scale(0.97);
+}
+
+.btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.btn-icon {
+  font-size: 0.85em;
+}
+
+/* ── Run Button ── */
+.btn-run {
+  background: linear-gradient(135deg, #059669, #10b981);
+  border-color: rgba(16, 185, 129, 0.4);
+  color: white;
+  font-weight: var(--weight-semibold);
+  padding: var(--space-2) var(--space-4);
+}
+
+.btn-run:hover {
+  background: linear-gradient(135deg, #10b981, #34d399);
+  border-color: rgba(16, 185, 129, 0.6);
+  color: white;
+  box-shadow: 0 0 20px rgba(16, 185, 129, 0.2);
+}
+
+/* ── Next Step Button ── */
+.btn-next {
+  background: linear-gradient(135deg, #0284c7, #0ea5e9);
+  border-color: rgba(14, 165, 233, 0.4);
+  color: white;
+  font-weight: var(--weight-semibold);
+}
+
+.btn-next:hover {
+  background: linear-gradient(135deg, #0ea5e9, #38bdf8);
+  border-color: rgba(14, 165, 233, 0.6);
+  color: white;
+  box-shadow: 0 0 20px rgba(14, 165, 233, 0.2);
+}
+
+/* ── Prev Button ── */
+.btn-prev {
+  background: var(--bg-card);
+  border-color: var(--border-light);
+}
+
+/* ── Reset Button ── */
+.btn-reset {
+  background: var(--bg-card);
+  border-color: var(--border-light);
+}
+
+.btn-reset:hover {
+  border-color: rgba(239, 68, 68, 0.3);
+  color: var(--error-primary);
+}
+
+/* ── Auto Play Button ── */
+.btn-autoplay {
+  background: linear-gradient(135deg, #7c3aed, #8b5cf6);
+  border-color: rgba(139, 92, 246, 0.4);
+  color: white;
+  font-weight: var(--weight-semibold);
+}
+
+.btn-autoplay:hover {
+  background: linear-gradient(135deg, #8b5cf6, #a78bfa);
+  border-color: rgba(139, 92, 246, 0.6);
+  color: white;
+  box-shadow: 0 0 20px rgba(139, 92, 246, 0.2);
+}
+
+.btn-autoplay.playing {
+  background: linear-gradient(135deg, #dc2626, #ef4444);
+  border-color: rgba(239, 68, 68, 0.4);
+}
+
+.btn-autoplay.playing:hover {
+  background: linear-gradient(135deg, #ef4444, #f87171);
+  border-color: rgba(239, 68, 68, 0.6);
+  box-shadow: 0 0 20px rgba(239, 68, 68, 0.2);
+}
+
+/* ── Keyboard hint ── */
+.kbd-hint {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0px 4px;
+  font-size: 0.6rem;
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border-subtle);
+  border-radius: 3px;
+  margin-left: 4px;
+  line-height: 1.4;
+}

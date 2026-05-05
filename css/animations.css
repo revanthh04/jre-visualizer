@@ -1,0 +1,117 @@
+/* ═══════════════════════════════════════
+   JRE Visualizer — Animations
+   ═══════════════════════════════════════ */
+
+/* ── Stack Push ── */
+@keyframes stack-push {
+  0% {
+    opacity: 0;
+    transform: translateY(30px) scale(0.9);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(-4px) scale(1.02);
+  }
+  100% {
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* ── Stack Pop ── */
+@keyframes stack-pop {
+  0% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-30px) scale(0.85);
+  }
+}
+
+/* ── Heap Appear ── */
+@keyframes heap-appear {
+  0% {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.03);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* ── Class Load ── */
+@keyframes class-load {
+  0% {
+    opacity: 0;
+    transform: translateX(-20px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* ── Value Flash ── */
+@keyframes value-flash {
+  0% {
+    background-color: rgba(251, 191, 36, 0.3);
+    border-radius: 3px;
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+/* ── Draw Arrow ── */
+@keyframes draw-arrow {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* ── Console Type ── */
+@keyframes console-type {
+  0% {
+    opacity: 0;
+    transform: translateX(-5px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* ── GC Fade ── */
+@keyframes gc-fade {
+  0% { opacity: 1; }
+  100% { opacity: 0.35; border-style: dashed; }
+}
+
+/* ── Pulse Glow ── */
+@keyframes pulse-glow {
+  0%, 100% { box-shadow: 0 0 10px rgba(251, 191, 36, 0.15); }
+  50% { box-shadow: 0 0 25px rgba(251, 191, 36, 0.35); }
+}
+
+/* ── Fade In ── */
+@keyframes fadeIn {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+/* ── Slide Up ── */
+@keyframes slideUp {
+  0% { opacity: 0; transform: translateY(10px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+/* ── Shimmer (loading) ── */
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
